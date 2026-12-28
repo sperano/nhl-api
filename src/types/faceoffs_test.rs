@@ -62,7 +62,7 @@ fn left_winger_with_faceoffs() -> SkaterStats {
         hits: 2,
         power_play_goals: 0,
         sog: 0,
-        faceoff_winning_pctg: 0.5,
+        faceoff_winning_pctg: Some(0.5),
         toi: Some("12:00".to_string()),
         blocked_shots: 1,
         shifts: 15,
