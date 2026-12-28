@@ -236,8 +236,10 @@ pub struct SkaterStats {
     #[serde(rename = "powerPlayGoals")]
     pub power_play_goals: i32,
     pub sog: i32,
-    #[serde(rename = "faceoffWinningPctg")]
-    pub faceoff_winning_pctg: f64,
+    /// `None` when the skater took no faceoffs: the API then omits the field.
+    #[serde(rename = "faceoffWinningPctg", default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub faceoff_winning_pctg: Option<f64>,
     /// `None` before 1997-98, when time on ice was not tracked.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub toi: Option<String>,
@@ -484,7 +486,7 @@ mod tests {
         assert_eq!(stats.assists, 2);
         assert_eq!(stats.points, 3);
         assert_eq!(stats.plus_minus, 2);
-        assert_eq!(stats.faceoff_winning_pctg, 0.55);
+        assert_eq!(stats.faceoff_winning_pctg, Some(0.55));
     }
 
     #[test]
@@ -1183,7 +1185,7 @@ mod tests {
                 hits: 5,
                 power_play_goals: 1,
                 sog: 4,
-                faceoff_winning_pctg: 0.6,
+                faceoff_winning_pctg: Some(0.6),
                 toi: Some("18:00".to_string()),
                 blocked_shots: 2,
                 shifts: 25,
@@ -1205,7 +1207,7 @@ mod tests {
                 hits: 8,
                 power_play_goals: 0,
                 sog: 3,
-                faceoff_winning_pctg: 0.0,
+                faceoff_winning_pctg: None,
                 toi: Some("22:00".to_string()),
                 blocked_shots: 5,
                 shifts: 30,
@@ -1286,7 +1288,41 @@ mod tests {
         assert_eq!(stats.goals, 0);
         assert_eq!(stats.assists, 0);
         assert_eq!(stats.sog, 0);
-        assert_eq!(stats.faceoff_winning_pctg, 0.0);
+        assert_eq!(stats.faceoff_winning_pctg, Some(0.0));
+    }
+
+    /// The API omits `faceoffWinningPctg` for a skater who took no faceoffs
+    /// (game 2026020615); the entry must still deserialize, and serializing it
+    /// must not invent the field.
+    #[test]
+    fn test_skater_stats_without_faceoff_winning_pctg() {
+        let json = r#"{
+            "playerId": 8480001,
+            "sweaterNumber": 5,
+            "name": {"default": "D. Defender"},
+            "position": "D",
+            "goals": 0,
+            "assists": 1,
+            "points": 1,
+            "plusMinus": 1,
+            "pim": 0,
+            "hits": 2,
+            "powerPlayGoals": 0,
+            "sog": 1,
+            "toi": "21:04",
+            "blockedShots": 3,
+            "shifts": 26,
+            "giveaways": 0,
+            "takeaways": 1
+        }"#;
+
+        let stats: SkaterStats = serde_json::from_str(json).unwrap();
+        assert_eq!(stats.faceoff_winning_pctg, None);
+        assert_eq!(stats.blocked_shots, 3);
+
+        let value = serde_json::to_value(&stats).unwrap();
+        assert!(value.get("faceoffWinningPctg").is_none());
+        assert_eq!(serde_json::from_value::<SkaterStats>(value).unwrap(), stats);
     }
 
     #[test]
