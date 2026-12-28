@@ -6,6 +6,15 @@ All notable changes to this project are documented in this file.
 
 ### Breaking changes
 
+- `SkaterStats.faceoff_winning_pctg` is now `Option<f64>` (`None` when absent, omitted when
+  serialized). The API omits `faceoffWinningPctg` for a skater who took no faceoffs (all
+  defensemen and some wingers), so `boxscore()` failed with
+  `missing field 'faceoffWinningPctg'` for such games.
+
+## 0.9.0
+
+### Breaking changes
+
 - Game-center responses for scheduled (`FUT`) games now deserialize. Before puck drop the API
   omits team `score`/`sog`, the boxscore `clock` and `playerByGameStats`, and the top-level
   `periodDescriptor`, so `boxscore()`, `play_by_play()`, `landing()`, `season_series()` and

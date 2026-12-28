@@ -116,7 +116,9 @@ numeric_id!(
     /// Game IDs are 10-digit integers in the format `SSSSGTNNNN` (season, game
     /// type, game number). Serializes as an integer; deserializes from an
     /// integer or a numeric string.
-    GameId, GameIdVisitor, "game ID"
+    GameId,
+    GameIdVisitor,
+    "game ID"
 );
 
 numeric_id!(
@@ -124,7 +126,9 @@ numeric_id!(
     ///
     /// Serializes as an integer; deserializes from an integer or a numeric
     /// string.
-    PlayerId, PlayerIdVisitor, "player ID"
+    PlayerId,
+    PlayerIdVisitor,
+    "player ID"
 );
 
 numeric_id!(
@@ -132,7 +136,9 @@ numeric_id!(
     ///
     /// Serializes as an integer; deserializes from an integer or a numeric
     /// string.
-    TeamId, TeamIdVisitor, "team ID"
+    TeamId,
+    TeamIdVisitor,
+    "team ID"
 );
 
 numeric_id!(
@@ -141,7 +147,9 @@ numeric_id!(
     ///
     /// Serializes as an integer; deserializes from an integer or a numeric
     /// string.
-    FranchiseId, FranchiseIdVisitor, "franchise ID"
+    FranchiseId,
+    FranchiseIdVisitor,
+    "franchise ID"
 );
 
 #[cfg(test)]
