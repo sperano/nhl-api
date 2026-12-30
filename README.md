@@ -10,14 +10,14 @@ Add to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-nhl_api = "0.8"
+nhl_api = "0.10"
 tokio = { version = "1", features = ["full"] }
 ```
 
 Enable the `fixtures` feature if your own tests need throwaway `Boxscore`/`PlayByPlay`/etc. values:
 
 ```toml
-nhl_api = { version = "0.8", features = ["fixtures"] }
+nhl_api = { version = "0.10", features = ["fixtures"] }
 ```
 
 ### Minimum supported Rust version
