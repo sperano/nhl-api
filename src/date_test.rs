@@ -21,6 +21,27 @@ fn test_season_serde_non_ascii_string_is_error() {
 }
 
 #[test]
+fn test_season_serde_integer_above_i64_max_is_error() {
+    let above_i64_max = u64::try_from(i64::MAX).unwrap() + 1;
+    let err = serde_json::from_str::<Season>(&above_i64_max.to_string()).unwrap_err();
+    assert!(
+        err.to_string()
+            .starts_with(&format!("invalid season integer: {above_i64_max}")),
+        "unexpected error: {err}"
+    );
+}
+
+#[test]
+fn test_game_date_hash_matches_eq() {
+    use std::collections::HashSet;
+    let day = date(2024, 1, 15);
+    let set: HashSet<GameDate> = [GameDate::Date(day), GameDate::Date(day), GameDate::Now]
+        .into_iter()
+        .collect();
+    assert_eq!(set.len(), 2);
+}
+
+#[test]
 fn test_season_parse_requires_four_digit_years() {
     for input in [
         "+202+203",

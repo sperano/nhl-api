@@ -287,6 +287,7 @@ All client methods return `Result<T, NHLApiError>`. Error variants include:
   `serde_json::Error`
 - `InvalidTeamAbbrev` - A team abbreviation argument is not three ASCII letters; no request is sent
 - `InvalidStatsQuery` - A `StatsQuery` or stats report name is invalid; no request is sent
+- `InvalidSeriesLetter` - A playoff series letter is not an ASCII letter; no request is sent
 
 `NHLApiError` is `#[non_exhaustive]`, so a `match` on it must always carry a wildcard arm; use
 `status_code()` to get the HTTP status code without matching on every variant. The enums that

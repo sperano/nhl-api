@@ -46,7 +46,7 @@ pub enum SeasonError {
 }
 
 /// A date wrapper for NHL API calls that can be "now" or a specific date
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum GameDate {
     /// Use the current date
     #[default]
