@@ -3,7 +3,7 @@
 //! These return minimum-valid objects that survive a `serde_json` round-trip
 //! — useful for downstream consumers (e.g. puckdb) that need a throwaway
 //! `Boxscore`/`PlayByPlay`/etc. in their own tests without hand-assembling
-//! every required field. Mirrors the Go reference's `fixtures.go`.
+//! every required field.
 //!
 //! Several NHL enum types (`GameType`, `GameState`, `GameScheduleState`,
 //! `PeriodType`) reject absent/zero values during deserialization, so each

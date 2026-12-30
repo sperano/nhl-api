@@ -32,7 +32,7 @@ pub enum GameType {
     WorldCupPreTournament,
     /// Olympic tournament game
     Olympics,
-    /// YoungStars game (rookies/sophomores) during All-Star Weekend
+    /// `YoungStars` game (rookies/sophomores) during All-Star Weekend
     YoungStars,
     /// PWHL 3-on-3 showcase game during All-Star Weekend
     PwhlShowcase,
@@ -49,7 +49,7 @@ pub enum GameType {
 }
 
 impl GameType {
-    /// Convert GameType to its integer representation
+    /// Convert `GameType` to its integer representation
     pub fn to_int(self) -> i32 {
         match self {
             Self::Preseason => 1,
@@ -70,7 +70,7 @@ impl GameType {
         }
     }
 
-    /// Convert integer to GameType
+    /// Convert integer to `GameType`
     ///
     /// Returns None for unknown game type values
     pub fn from_int(value: i32) -> Option<Self> {
@@ -94,12 +94,11 @@ impl GameType {
         }
     }
 
-    /// Returns the snake_case label for the GameType, suitable for use as a
+    /// Returns the `snake_case` label for the `GameType`, suitable for use as a
     /// database enum value or a normalized identifier.
     ///
-    /// These strings mirror the Go client's `GameType.Label()` byte-for-byte;
-    /// downstream consumers persist them as database enum values, so they
-    /// must not be changed without a coordinated migration.
+    /// Downstream consumers persist these strings as database enum values, so
+    /// they must not be changed without a coordinated migration.
     pub fn label(&self) -> &'static str {
         match self {
             Self::Preseason => "preseason",
@@ -147,10 +146,8 @@ impl FromStr for GameType {
     type Err = UnknownEnumValue;
 
     /// Parses a numeric string (`"7"`), a display name (`"World Cup 2004"`,
-    /// case/hyphenation variants such as `"WorldCup2004"`), or a snake_case
+    /// case/hyphenation variants such as `"WorldCup2004"`), or a `snake_case`
     /// [`label`](Self::label) (`"world_cup_2004"`) into a [`GameType`].
-    ///
-    /// Mirrors the Go client's `GameTypeFromString`.
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         match s {
             "1" | "Preseason" | "preseason" => Ok(Self::Preseason),
@@ -197,9 +194,7 @@ impl Serialize for GameType {
 impl<'de> Deserialize<'de> for GameType {
     /// Accepts the primary integer wire form (`2`) as well as a string
     /// fallback (`"2"`, a display name, or a [`label`](Self::label)) — the
-    /// NHL API is consistently integer-coded, but this mirrors the Go
-    /// client's tolerant `UnmarshalJSON`, which tries int first and falls
-    /// back to string parsing.
+    /// NHL API is consistently integer-coded; the string form is tolerated.
     fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
     where
         D: Deserializer<'de>,

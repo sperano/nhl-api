@@ -56,6 +56,7 @@ impl ClientConfig {
     ///
     /// Ignored when a custom client is supplied via
     /// [`with_http_client`](Self::with_http_client).
+    #[must_use]
     pub fn with_timeout(mut self, timeout: Duration) -> Self {
         self.timeout = timeout;
         self
@@ -65,6 +66,7 @@ impl ClientConfig {
     ///
     /// Ignored when a custom client is supplied via
     /// [`with_http_client`](Self::with_http_client).
+    #[must_use]
     pub fn with_ssl_verify(mut self, verify: bool) -> Self {
         self.ssl_verify = verify;
         self
@@ -74,6 +76,7 @@ impl ClientConfig {
     ///
     /// Ignored when a custom client is supplied via
     /// [`with_http_client`](Self::with_http_client).
+    #[must_use]
     pub fn with_follow_redirects(mut self, follow: bool) -> Self {
         self.follow_redirects = follow;
         self
@@ -84,6 +87,7 @@ impl ClientConfig {
     ///
     /// Ignored when a custom client is supplied via
     /// [`with_http_client`](Self::with_http_client).
+    #[must_use]
     pub fn with_user_agent(mut self, user_agent: impl Into<String>) -> Self {
         self.user_agent = Some(user_agent.into());
         self
@@ -96,6 +100,7 @@ impl ClientConfig {
     /// every other option on this config (`timeout`, `ssl_verify`,
     /// `follow_redirects`, `user_agent`, and the default `Accept`/`User-Agent`
     /// headers) is ignored: the caller owns the client's full configuration.
+    #[must_use]
     pub fn with_http_client(mut self, client: Client) -> Self {
         self.client = Some(client);
         self

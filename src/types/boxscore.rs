@@ -54,7 +54,7 @@ pub struct Boxscore {
 }
 
 /// TV broadcast information
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct TvBroadcast {
     pub id: i64,
     pub market: String,
@@ -66,7 +66,7 @@ pub struct TvBroadcast {
 }
 
 /// Special event information
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct SpecialEvent {
     #[serde(rename = "parentId")]
     pub parent_id: i64,
@@ -78,7 +78,7 @@ pub struct SpecialEvent {
 }
 
 /// Period descriptor with game period information
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
 pub struct PeriodDescriptor {
     #[serde(default)]
     pub number: i32,
@@ -97,7 +97,7 @@ pub struct PeriodDescriptor {
 }
 
 /// Team information in boxscore
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct BoxscoreTeam {
     pub id: TeamId,
     #[serde(rename = "commonName")]
@@ -120,7 +120,7 @@ pub struct BoxscoreTeam {
 }
 
 /// Game clock information
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct GameClock {
     #[serde(rename = "timeRemaining")]
     pub time_remaining: String,
@@ -152,7 +152,7 @@ pub struct TeamPlayerStats {
 }
 
 /// Aggregated team statistics for game comparison
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct TeamGameStats {
     pub shots_on_goal: i32,
     /// `None` unless supplied with [`TeamGameStats::with_faceoffs`]: the
@@ -178,7 +178,7 @@ impl TeamGameStats {
         team_stats
     }
 
-    fn aggregate_skater_stats(team_stats: &mut TeamGameStats, stats: &TeamPlayerStats) {
+    fn aggregate_skater_stats(team_stats: &mut Self, stats: &TeamPlayerStats) {
         for skater in stats.forwards.iter().chain(stats.defense.iter()) {
             team_stats.shots_on_goal += skater.sog;
             team_stats.power_play_goals += skater.power_play_goals;
@@ -190,7 +190,7 @@ impl TeamGameStats {
         }
     }
 
-    fn aggregate_goalie_stats(team_stats: &mut TeamGameStats, stats: &TeamPlayerStats) {
+    fn aggregate_goalie_stats(team_stats: &mut Self, stats: &TeamPlayerStats) {
         for goalie in &stats.goalies {
             if let Some(pim) = goalie.pim {
                 team_stats.penalty_minutes += pim;
@@ -200,6 +200,7 @@ impl TeamGameStats {
 
     /// Attach faceoff totals counted elsewhere, typically from
     /// [`PlayByPlay::faceoff_totals`](super::PlayByPlay::faceoff_totals)
+    #[must_use]
     pub fn with_faceoffs(self, faceoffs: FaceoffTotals) -> Self {
         Self {
             faceoffs: Some(faceoffs),

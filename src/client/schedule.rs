@@ -14,16 +14,11 @@ impl Client {
         date_string: &str,
     ) -> Result<WeeklyScheduleResponse, NHLApiError> {
         self.client
-            .get_json(
-                Endpoint::ApiWebV1,
-                &format!("schedule/{}", date_string),
-                &[],
-            )
+            .get_json(Endpoint::ApiWebV1, &format!("schedule/{date_string}"), &[])
             .await
     }
 
     pub(super) fn extract_daily_schedule(
-        &self,
         schedule_data: WeeklyScheduleResponse,
         date_string: String,
     ) -> DailySchedule {
@@ -44,25 +39,35 @@ impl Client {
     }
 
     /// Gets the NHL schedule for a specific date.
+    ///
+    /// # Errors
+    /// Returns [`NHLApiError::RequestError`] on a transport failure, [`NHLApiError::JsonError`]
+    /// if the body does not deserialize, and the matching status variant for a non-2xx
+    /// response (e.g. [`NHLApiError::ResourceNotFound`] for a 404).
     pub async fn daily_schedule(
         &self,
         date: Option<GameDate>,
     ) -> Result<DailySchedule, NHLApiError> {
-        let date = Self::resolve_date_or(date, GameDate::today());
+        let date = date.unwrap_or(GameDate::today());
         let date_string = date.to_api_string();
         let schedule_data = self.fetch_weekly_schedule(&date_string).await?;
-        Ok(self.extract_daily_schedule(schedule_data, date_string))
+        Ok(Self::extract_daily_schedule(schedule_data, date_string))
     }
 
     /// Gets NHL schedule for a week starting from the specified date.
     ///
     /// # Arguments
-    /// * `date` - Optional GameDate. If None, defaults to "now".
+    /// * `date` - Optional `GameDate`. If None, defaults to "now".
+    ///
+    /// # Errors
+    /// Returns [`NHLApiError::RequestError`] on a transport failure, [`NHLApiError::JsonError`]
+    /// if the body does not deserialize, and the matching status variant for a non-2xx
+    /// response (e.g. [`NHLApiError::ResourceNotFound`] for a 404).
     pub async fn weekly_schedule(
         &self,
         date: Option<GameDate>,
     ) -> Result<WeeklyScheduleResponse, NHLApiError> {
-        let date = Self::resolve_date_or(date, GameDate::default());
+        let date = date.unwrap_or_default();
         self.client
             .get_json(
                 Endpoint::ApiWebV1,
@@ -75,9 +80,14 @@ impl Client {
     /// Gets daily game scores for a specific date.
     ///
     /// # Arguments
-    /// * `date` - Optional GameDate. If None, defaults to today's date.
+    /// * `date` - Optional `GameDate`. If None, defaults to today's date.
+    ///
+    /// # Errors
+    /// Returns [`NHLApiError::RequestError`] on a transport failure, [`NHLApiError::JsonError`]
+    /// if the body does not deserialize, and the matching status variant for a non-2xx
+    /// response (e.g. [`NHLApiError::ResourceNotFound`] for a 404).
     pub async fn daily_scores(&self, date: Option<GameDate>) -> Result<DailyScores, NHLApiError> {
-        let date = Self::resolve_date_or(date, GameDate::today());
+        let date = date.unwrap_or(GameDate::today());
         self.client
             .get_json(
                 Endpoint::ApiWebV1,
@@ -91,14 +101,21 @@ impl Client {
     ///
     /// # Arguments
     /// * `team_abbr` - Team abbreviation (e.g., "MTL", "TOR", "BUF"), validated as a [`TeamAbbrev`]
-    /// * `date` - Optional GameDate for the week start. If None, defaults to today's date.
+    /// * `date` - Optional `GameDate` for the week start. If None, defaults to today's date.
+    ///
+    /// # Errors
+    /// Returns [`NHLApiError::InvalidTeamAbbrev`] for an invalid abbreviation, without
+    /// sending a request. Otherwise returns
+    /// [`NHLApiError::RequestError`] on a transport failure, [`NHLApiError::JsonError`]
+    /// if the body does not deserialize, and the matching status variant for a non-2xx
+    /// response (e.g. [`NHLApiError::ResourceNotFound`] for a 404).
     pub async fn team_weekly_schedule(
         &self,
         team_abbr: impl AsRef<str>,
         date: Option<GameDate>,
     ) -> Result<TeamScheduleResponse, NHLApiError> {
         let team = TeamAbbrev::new(team_abbr.as_ref())?;
-        let date = Self::resolve_date_or(date, GameDate::today());
+        let date = date.unwrap_or(GameDate::today());
         self.client
             .get_json(
                 Endpoint::ApiWebV1,
@@ -112,7 +129,7 @@ impl Client {
     ///
     /// # Arguments
     /// * `team_abbr` - Team abbreviation (e.g., "MTL", "TOR", "BUF"), validated as a [`TeamAbbrev`]
-    /// * `month` - Optional GameDate in the month (only its year and month are sent). If None,
+    /// * `month` - Optional `GameDate` in the month (only its year and month are sent). If None,
     ///   defaults to "now".
     ///
     /// # Example
@@ -127,13 +144,20 @@ impl Client {
     /// # Ok(())
     /// # }
     /// ```
+    ///
+    /// # Errors
+    /// Returns [`NHLApiError::InvalidTeamAbbrev`] for an invalid abbreviation, without
+    /// sending a request. Otherwise returns
+    /// [`NHLApiError::RequestError`] on a transport failure, [`NHLApiError::JsonError`]
+    /// if the body does not deserialize, and the matching status variant for a non-2xx
+    /// response (e.g. [`NHLApiError::ResourceNotFound`] for a 404).
     pub async fn team_monthly_schedule(
         &self,
         team_abbr: impl AsRef<str>,
         month: Option<GameDate>,
     ) -> Result<TeamMonthScheduleResponse, NHLApiError> {
         let team = TeamAbbrev::new(team_abbr.as_ref())?;
-        let month = Self::resolve_date_or(month, GameDate::default());
+        let month = month.unwrap_or_default();
         self.client
             .get_json(
                 Endpoint::ApiWebV1,
@@ -151,12 +175,17 @@ impl Client {
     /// view of the schedule).
     ///
     /// # Arguments
-    /// * `date` - Optional GameDate for the week start. If None, defaults to "now".
+    /// * `date` - Optional `GameDate` for the week start. If None, defaults to "now".
+    ///
+    /// # Errors
+    /// Returns [`NHLApiError::RequestError`] on a transport failure, [`NHLApiError::JsonError`]
+    /// if the body does not deserialize, and the matching status variant for a non-2xx
+    /// response (e.g. [`NHLApiError::ResourceNotFound`] for a 404).
     pub async fn schedule_calendar(
         &self,
         date: Option<GameDate>,
     ) -> Result<ScheduleCalendar, NHLApiError> {
-        let date = Self::resolve_date_or(date, GameDate::default());
+        let date = date.unwrap_or_default();
         self.client
             .get_json(
                 Endpoint::ApiWebV1,

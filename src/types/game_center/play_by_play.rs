@@ -134,7 +134,7 @@ impl PlayByPlay {
 }
 
 /// Game outcome information
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 pub struct GameOutcome {
     /// `None` when the API returns `""` or omits the field entirely, which
     /// happens for unplayed games (e.g. future season-series entries) —
@@ -149,7 +149,7 @@ pub struct GameOutcome {
 }
 
 /// Individual play event in the game
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct PlayEvent {
     #[serde(rename = "eventId")]
     pub event_id: i64,
@@ -186,14 +186,14 @@ pub struct PlayEvent {
 }
 
 impl PlayEvent {
-    /// Parse the situation code into a GameSituation
+    /// Parse the situation code into a `GameSituation`
     pub fn situation(&self) -> Option<GameSituation> {
         GameSituation::from_code(self.situation_code.as_deref()?)
     }
 }
 
 /// Details for a play event (varies by event type)
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct PlayEventDetails {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(rename = "xCoord")]
@@ -312,7 +312,7 @@ pub struct PlayEventDetails {
 }
 
 /// Roster spot with player information
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct RosterSpot {
     #[serde(rename = "teamId")]
     pub team_id: TeamId,

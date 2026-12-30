@@ -255,10 +255,9 @@ fn goal_summary_json_with_defending_side(defending_side_field: &str) -> String {
                 "timeInPeriod": "10:00",
                 "shotType": "wrist",
                 "goalModifier": "",
-                {defending_side}
+                {defending_side_field}
                 "isHome": false
             }}"#,
-        defending_side = defending_side_field,
     )
 }
 

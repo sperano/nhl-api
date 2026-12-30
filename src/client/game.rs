@@ -17,7 +17,7 @@ impl Client {
         self.client
             .get_json(
                 Endpoint::ApiWebV1,
-                &format!("gamecenter/{}/{}", game_id, resource),
+                &format!("gamecenter/{game_id}/{resource}"),
                 &[],
             )
             .await
@@ -45,11 +45,21 @@ impl Client {
     }
 
     /// Fetch game landing data (lighter than play-by-play, includes summary with period scores).
+    ///
+    /// # Errors
+    /// Returns [`NHLApiError::RequestError`] on a transport failure, [`NHLApiError::JsonError`]
+    /// if the body does not deserialize, and the matching status variant for a non-2xx
+    /// response (e.g. [`NHLApiError::ResourceNotFound`] for a 404).
     pub async fn landing(&self, game_id: impl Into<GameId>) -> Result<GameMatchup, NHLApiError> {
         self.fetch_gamecenter(game_id, "landing").await
     }
 
     /// Fetch season series matchup data including head-to-head records.
+    ///
+    /// # Errors
+    /// Returns [`NHLApiError::RequestError`] on a transport failure, [`NHLApiError::JsonError`]
+    /// if the body does not deserialize, and the matching status variant for a non-2xx
+    /// response (e.g. [`NHLApiError::ResourceNotFound`] for a 404).
     pub async fn season_series(
         &self,
         game_id: impl Into<GameId>,
@@ -58,23 +68,32 @@ impl Client {
     }
 
     /// Fetch game story narrative content.
+    ///
+    /// # Errors
+    /// Returns [`NHLApiError::RequestError`] on a transport failure, [`NHLApiError::JsonError`]
+    /// if the body does not deserialize, and the matching status variant for a non-2xx
+    /// response (e.g. [`NHLApiError::ResourceNotFound`] for a 404).
     pub async fn game_story(&self, game_id: impl Into<GameId>) -> Result<GameStory, NHLApiError> {
         let game_id = game_id.into();
         self.client
             .get_json(
                 Endpoint::ApiWebV1,
-                &format!("wsc/game-story/{}", game_id),
+                &format!("wsc/game-story/{game_id}"),
                 &[],
             )
             .await
     }
 
     /// Fetch shift chart data for a game.
+    ///
+    /// # Errors
+    /// Returns [`NHLApiError::RequestError`] on a transport failure, [`NHLApiError::JsonError`]
+    /// if the body does not deserialize, and the matching status variant for a non-2xx
+    /// response (e.g. [`NHLApiError::ResourceNotFound`] for a 404).
     pub async fn shift_chart(&self, game_id: impl Into<GameId>) -> Result<ShiftChart, NHLApiError> {
         let game_id = game_id.into();
         let cayenne_expression = format!(
-            "gameId={} and ((duration != '00:00' and typeCode = 517) or typeCode != 517 )",
-            game_id
+            "gameId={game_id} and ((duration != '00:00' and typeCode = 517) or typeCode != 517 )"
         );
         let params = [
             ("cayenneExp", cayenne_expression),

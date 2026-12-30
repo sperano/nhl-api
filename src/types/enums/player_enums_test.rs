@@ -403,7 +403,7 @@ mod error_display_tests {
             enum_name: "position",
             value: "X".to_string(),
         };
-        assert_eq!(format!("{}", err), r#"invalid position: "X""#);
+        assert_eq!(format!("{err}"), r#"invalid position: "X""#);
     }
 
     #[test]
@@ -412,6 +412,6 @@ mod error_display_tests {
             enum_name: "goalie decision",
             value: "X".to_string(),
         };
-        assert_eq!(format!("{}", err), r#"invalid goalie decision: "X""#);
+        assert_eq!(format!("{err}"), r#"invalid goalie decision: "X""#);
     }
 }

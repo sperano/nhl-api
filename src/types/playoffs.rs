@@ -38,7 +38,7 @@ where
 ///
 /// A year without playoffs (2005) answers `{}`, and one not started yet an
 /// empty `series`: both deserialize with no series and no logos.
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct PlayoffBracket {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -56,7 +56,7 @@ pub struct PlayoffBracket {
 }
 
 /// One series of a [`PlayoffBracket`].
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct BracketSeries {
     /// Site path of the series page; `None` until both teams are known.
@@ -110,7 +110,7 @@ pub struct BracketSeries {
 ///
 /// Brackets served before the 2024-25 season sent only the id, abbreviation,
 /// name and logo: the other names then read empty.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct BracketTeam {
     pub id: TeamId,
@@ -127,7 +127,7 @@ pub struct BracketTeam {
 
 /// Every series of a postseason up to the current round, grouped by round
 /// (`/playoff-series/carousel/{season}`).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct PlayoffSeriesCarousel {
     pub season_id: Season,
@@ -136,7 +136,7 @@ pub struct PlayoffSeriesCarousel {
 }
 
 /// One round of a [`PlayoffSeriesCarousel`].
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct CarouselRound {
     /// `0` for the 2020 qualifying round.
@@ -149,7 +149,7 @@ pub struct CarouselRound {
 }
 
 /// One series of a [`CarouselRound`].
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct CarouselSeries {
     /// The letter [`crate::Client::playoff_series_schedule`] takes.
@@ -180,7 +180,7 @@ pub struct CarouselSeries {
 }
 
 /// A seed of a [`CarouselSeries`].
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct CarouselSeed {
     /// `-1` for a seed not decided yet; see [`Self::is_tbd`].
@@ -200,7 +200,7 @@ impl CarouselSeed {
 }
 
 /// One series and its games (`/schedule/playoff-series/{season}/{letter}`).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct PlayoffSeriesSchedule {
     /// `0` for the 2020 qualifying round.
@@ -219,7 +219,7 @@ pub struct PlayoffSeriesSchedule {
 }
 
 /// A team of a [`PlayoffSeriesSchedule`].
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct PlayoffSeriesTeam {
     pub id: TeamId,
@@ -241,7 +241,7 @@ pub struct PlayoffSeriesTeam {
 }
 
 /// Conference of a [`PlayoffSeriesTeam`].
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct PlayoffConference {
     pub abbrev: String,
     pub name: String,
@@ -249,7 +249,7 @@ pub struct PlayoffConference {
 
 /// A game of a [`PlayoffSeriesSchedule`], including "if necessary" games not
 /// played (yet).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct PlayoffSeriesGame {
     pub id: GameId,
@@ -278,7 +278,7 @@ pub struct PlayoffSeriesGame {
 }
 
 /// A team of a [`PlayoffSeriesGame`].
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct PlayoffGameTeam {
     pub id: TeamId,
@@ -297,7 +297,7 @@ pub struct PlayoffGameTeam {
 }
 
 /// Series wins after a [`PlayoffSeriesGame`].
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct SeriesGameStatus {
     pub top_seed_wins: i32,

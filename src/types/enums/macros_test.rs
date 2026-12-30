@@ -108,6 +108,35 @@ fn test_macro_deserialize_unknown_error_message() {
 }
 
 #[test]
+fn test_macro_deserialize_from_value_and_str() {
+    let from_value: TestDecision = serde_json::from_value(serde_json::json!("OTL")).unwrap();
+    let from_str: TestDecision = serde_json::from_str(r#""OTL""#).unwrap();
+    // An escaped string cannot be borrowed from the input.
+    let from_escaped: TestDecision = serde_json::from_str(r#""\u004fTL""#).unwrap();
+
+    assert_eq!(from_value, TestDecision::OvertimeLoss);
+    assert_eq!(from_str, TestDecision::OvertimeLoss);
+    assert_eq!(from_escaped, TestDecision::OvertimeLoss);
+}
+
+#[test]
+fn test_macro_deserialize_error_message_is_exact() {
+    let from_value = serde_json::from_value::<TestDecision>(serde_json::json!("XYZ")).unwrap_err();
+    let from_str = serde_json::from_str::<TestDecision>(r#""XYZ""#).unwrap_err();
+    let not_a_string = serde_json::from_str::<TestDecision>("1").unwrap_err();
+
+    assert_eq!(from_value.to_string(), r#"invalid test decision: "XYZ""#);
+    assert_eq!(
+        from_str.to_string(),
+        r#"invalid test decision: "XYZ" at line 1 column 5"#
+    );
+    assert_eq!(
+        not_a_string.to_string(),
+        "invalid type: integer `1`, expected a string at line 1 column 1"
+    );
+}
+
+#[test]
 fn test_macro_serde_roundtrip() {
     for value in [TestDecision::Win, TestDecision::OvertimeLoss] {
         let serialized = serde_json::to_string(&value).unwrap();

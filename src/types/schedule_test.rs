@@ -1,6 +1,6 @@
 use super::*;
 
-/// Builder for creating test ScheduleTeam instances
+/// Builder for creating test `ScheduleTeam` instances
 struct TeamBuilder {
     id: i64,
     abbrev: String,
@@ -15,7 +15,7 @@ impl TeamBuilder {
             id: 1,
             abbrev: abbrev.to_string(),
             place_name: None,
-            logo: format!("https://assets.nhle.com/logos/nhl/svg/{}_light.svg", abbrev),
+            logo: format!("https://assets.nhle.com/logos/nhl/svg/{abbrev}_light.svg"),
             score: None,
         }
     }
@@ -42,7 +42,7 @@ impl TeamBuilder {
     }
 }
 
-/// Builder for creating test ScheduleGame instances
+/// Builder for creating test `ScheduleGame` instances
 struct ScheduleGameBuilder {
     id: i64,
     game_type: GameType,
@@ -109,7 +109,7 @@ impl ScheduleGameBuilder {
     }
 }
 
-/// Builder for creating test GameScore instances
+/// Builder for creating test `GameScore` instances
 struct GameScoreBuilder {
     id: i64,
     game_type: GameType,

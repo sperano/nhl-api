@@ -35,13 +35,13 @@ impl Position {
     pub const fn is_forward(&self) -> bool {
         matches!(
             self,
-            Position::Center | Position::LeftWing | Position::RightWing | Position::Forward
+            Self::Center | Self::LeftWing | Self::RightWing | Self::Forward
         )
     }
 
     /// Returns true if this is a skater position (not goalie)
     pub const fn is_skater(&self) -> bool {
-        !matches!(self, Position::Goalie)
+        !matches!(self, Self::Goalie)
     }
 }
 

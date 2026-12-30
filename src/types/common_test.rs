@@ -130,7 +130,7 @@ fn test_franchise_display() {
         team_place_name: "Philadelphia".to_string(),
     };
 
-    assert_eq!(format!("{}", franchise), "Philadelphia Flyers (ID: 16)");
+    assert_eq!(format!("{franchise}"), "Philadelphia Flyers (ID: 16)");
 }
 
 #[test]

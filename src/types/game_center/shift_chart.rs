@@ -3,13 +3,13 @@ use serde::{Deserialize, Serialize};
 use crate::ids::{GameId, PlayerId, TeamId};
 
 /// Shift chart data
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct ShiftChart {
     pub data: Vec<ShiftEntry>,
 }
 
 /// Individual shift entry for a player
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct ShiftEntry {
     pub id: i64,
     #[serde(rename = "detailCode")]

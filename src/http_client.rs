@@ -3,28 +3,22 @@ use crate::error::NHLApiError;
 use reqwest::header::{HeaderMap, HeaderValue, ACCEPT, USER_AGENT};
 use reqwest::{Client, Response};
 use std::borrow::Cow;
+use std::fmt;
 use tracing::debug;
 
 #[derive(Debug, Clone)]
 pub enum Endpoint {
     ApiWebV1,
-    #[allow(dead_code)]
-    ApiCore,
     ApiStats,
     SearchV1,
-    #[cfg(test)]
-    Custom(String),
 }
 
 impl Endpoint {
     pub fn base_url(&self) -> &str {
         match self {
-            Endpoint::ApiWebV1 => "https://api-web.nhle.com/v1/",
-            Endpoint::ApiCore => "https://api.nhle.com/",
-            Endpoint::ApiStats => "https://api.nhle.com/stats/rest/",
-            Endpoint::SearchV1 => "https://search.d3.nhle.com/api/v1/",
-            #[cfg(test)]
-            Endpoint::Custom(url) => url.as_str(),
+            Self::ApiWebV1 => "https://api-web.nhle.com/v1/",
+            Self::ApiStats => "https://api.nhle.com/stats/rest/",
+            Self::SearchV1 => "https://search.d3.nhle.com/api/v1/",
         }
     }
 }
@@ -37,6 +31,7 @@ const MAX_ERROR_BODY_BYTES: usize = 4096;
 /// `ClientConfig::follow_redirects` is enabled.
 const MAX_REDIRECTS: usize = 10;
 
+#[derive(Clone)]
 pub struct HttpClient {
     client: Client,
     /// Test-only scheme and host (e.g. a mock server's URL) that replace those
@@ -44,6 +39,14 @@ pub struct HttpClient {
     /// distinguishable. Lets mock tests drive the public `Client` methods.
     #[cfg(test)]
     origin_override: Option<String>,
+}
+
+/// Omits the inner `reqwest::Client`, whose configuration may hold
+/// caller-supplied headers.
+impl fmt::Debug for HttpClient {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("HttpClient").finish_non_exhaustive()
+    }
 }
 
 impl HttpClient {
@@ -69,7 +72,7 @@ impl HttpClient {
         headers.insert(
             USER_AGENT,
             HeaderValue::from_str(user_agent).map_err(|_| {
-                NHLApiError::Other(format!("invalid User-Agent header: {:?}", user_agent))
+                NHLApiError::Other(format!("invalid User-Agent header: {user_agent:?}"))
             })?,
         );
 
@@ -116,9 +119,9 @@ impl HttpClient {
 
     fn error_from_status(status_code: u16, url: &str, body_snippet: &str) -> NHLApiError {
         let message = if body_snippet.is_empty() {
-            format!("Request to {} failed", url)
+            format!("Request to {url} failed")
         } else {
-            format!("Request to {} failed: {}", url, body_snippet)
+            format!("Request to {url} failed: {body_snippet}")
         };
 
         macro_rules! error_variant {
@@ -138,7 +141,7 @@ impl HttpClient {
             403 => error_variant!(Forbidden),
             500..=599 => error_variant!(ServerError),
             _ => NHLApiError::ApiError {
-                message: format!("Unexpected error: {}", message),
+                message: format!("Unexpected error: {message}"),
                 status_code,
             },
         }
@@ -148,9 +151,9 @@ impl HttpClient {
         if base.ends_with('/') && resource.starts_with('/') {
             format!("{}{}", base, &resource[1..])
         } else if !base.ends_with('/') && !resource.starts_with('/') {
-            format!("{}/{}", base, resource)
+            format!("{base}/{resource}")
         } else {
-            format!("{}{}", base, resource)
+            format!("{base}{resource}")
         }
     }
 

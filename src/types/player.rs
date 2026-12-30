@@ -75,7 +75,7 @@ pub struct PlayerLanding {
 }
 
 /// Draft details for a player
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct DraftDetails {
     pub year: i32,
@@ -174,7 +174,7 @@ pub struct PlayerStats {
 }
 
 /// Season-by-season statistics
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct SeasonTotal {
     pub season: Season,
@@ -212,7 +212,7 @@ pub struct SeasonTotal {
 }
 
 /// Award won by player
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct Award {
     pub trophy: LocalizedString,
@@ -220,7 +220,7 @@ pub struct Award {
 }
 
 /// Season when award was won
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct AwardSeason {
     pub season_id: Season,
@@ -244,7 +244,7 @@ pub struct PlayerGameLog {
 }
 
 /// Player search result
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct PlayerSearchResult {
     #[serde(rename = "playerId")]

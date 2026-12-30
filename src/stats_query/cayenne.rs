@@ -23,11 +23,17 @@ use crate::types::GameType;
 /// A comparison operator between a field and a value.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CompareOp {
+    /// Equal (`=`).
     Eq,
+    /// Not equal (`!=`).
     Ne,
+    /// Less than (`<`).
     Lt,
+    /// Less than or equal (`<=`).
     Le,
+    /// Greater than (`>`).
     Gt,
+    /// Greater than or equal (`>=`).
     Ge,
     /// Case-sensitive SQL-style pattern match (`%` is the wildcard).
     Like,
@@ -60,7 +66,9 @@ impl fmt::Display for CompareOp {
 /// A literal in a Cayenne expression.
 #[derive(Debug, Clone, PartialEq)]
 pub enum CayenneValue {
+    /// An integer, rendered unquoted.
     Int(i64),
+    /// A floating-point number, rendered unquoted.
     Float(f64),
     /// Rendered single-quoted, with `\` and `'` backslash-escaped.
     Str(String),
@@ -147,18 +155,23 @@ cayenne_value_from_id!(GameId, PlayerId, TeamId, FranchiseId);
 /// group, so it filters nothing.
 #[derive(Debug, Clone, PartialEq)]
 pub enum CayenneExpr {
+    /// A comparison of a field with a value.
     Compare {
         field: String,
         op: CompareOp,
         value: CayenneValue,
     },
+    /// Membership of a field in a list (`field in (a,b)`).
     In {
         field: String,
         values: Vec<CayenneValue>,
     },
-    Not(Box<CayenneExpr>),
-    And(Vec<CayenneExpr>),
-    Or(Vec<CayenneExpr>),
+    /// Negation (`not (...)`).
+    Not(Box<Self>),
+    /// All of the children (joined by ` and `).
+    And(Vec<Self>),
+    /// Any of the children (joined by ` or `).
+    Or(Vec<Self>),
 }
 
 /// A field name awaiting a comparison; see [`CayenneExpr::field`].
@@ -231,6 +244,7 @@ impl CayenneExpr {
     }
 
     /// `self and other`, merged into one `And` when either side already is one.
+    #[must_use]
     pub fn and(self, other: Self) -> Self {
         let mut terms = self.into_and_terms();
         terms.extend(other.into_and_terms());
@@ -238,6 +252,7 @@ impl CayenneExpr {
     }
 
     /// `self or other`, merged into one `Or` when either side already is one.
+    #[must_use]
     pub fn or(self, other: Self) -> Self {
         let mut terms = self.into_or_terms();
         terms.extend(other.into_or_terms());
@@ -274,7 +289,9 @@ impl CayenneExpr {
             Self::In { field, values } => visit(field, values),
             Self::Not(inner) => inner.visit_leaves(visit),
             Self::And(terms) | Self::Or(terms) => {
-                terms.iter().for_each(|term| term.visit_leaves(visit))
+                for term in terms {
+                    term.visit_leaves(visit);
+                }
             }
         }
     }

@@ -4,12 +4,11 @@ use std::pin::Pin;
 use super::super::Client;
 use crate::date::Season;
 use crate::error::NHLApiError;
-use crate::http_client::Endpoint;
 use crate::ids::{PlayerId, TeamId};
 use crate::types::GameType;
 
 type EdgeMethodFuture<'a> = Pin<Box<dyn Future<Output = Result<(), NHLApiError>> + 'a>>;
-type EdgeMethodFn = for<'a> fn(&'a Client, Endpoint) -> EdgeMethodFuture<'a>;
+type EdgeMethodFn = for<'a> fn(&'a Client) -> EdgeMethodFuture<'a>;
 
 struct EdgeCase {
     name: &'static str,
@@ -26,12 +25,11 @@ fn edge_test_season() -> Season {
 }
 
 macro_rules! define_edge_call {
-    (player; $call:ident => $method_at:ident) => {
-        fn $call(client: &Client, endpoint: Endpoint) -> EdgeMethodFuture<'_> {
+    (player; $call:ident) => {
+        fn $call(client: &Client) -> EdgeMethodFuture<'_> {
             Box::pin(async move {
                 client
-                    .$method_at(
-                        endpoint,
+                    .$call(
                         PlayerId::new(EDGE_TEST_PLAYER_ID),
                         edge_test_season(),
                         EDGE_TEST_GAME_TYPE,
@@ -41,12 +39,11 @@ macro_rules! define_edge_call {
             })
         }
     };
-    (team; $call:ident => $method_at:ident) => {
-        fn $call(client: &Client, endpoint: Endpoint) -> EdgeMethodFuture<'_> {
+    (team; $call:ident) => {
+        fn $call(client: &Client) -> EdgeMethodFuture<'_> {
             Box::pin(async move {
                 client
-                    .$method_at(
-                        endpoint,
+                    .$call(
                         TeamId::new(EDGE_TEST_TEAM_ID),
                         edge_test_season(),
                         EDGE_TEST_GAME_TYPE,
@@ -56,11 +53,11 @@ macro_rules! define_edge_call {
             })
         }
     };
-    (landing; $call:ident => $method_at:ident) => {
-        fn $call(client: &Client, endpoint: Endpoint) -> EdgeMethodFuture<'_> {
+    (landing; $call:ident) => {
+        fn $call(client: &Client) -> EdgeMethodFuture<'_> {
             Box::pin(async move {
                 client
-                    .$method_at(endpoint, edge_test_season(), EDGE_TEST_GAME_TYPE)
+                    .$call(edge_test_season(), EDGE_TEST_GAME_TYPE)
                     .await
                     .map(|_| ())
             })
@@ -73,7 +70,7 @@ macro_rules! edge_case {
         EdgeCase {
             name: stringify!($call),
             path: format!(
-                concat!("/edge/", $path, "/{}/{}/{}"),
+                concat!("/v1/edge/", $path, "/{}/{}/{}"),
                 EDGE_TEST_PLAYER_ID,
                 edge_test_season().to_api_string(),
                 EDGE_TEST_GAME_TYPE.to_int()
@@ -85,7 +82,7 @@ macro_rules! edge_case {
         EdgeCase {
             name: stringify!($call),
             path: format!(
-                concat!("/edge/", $path, "/{}/{}/{}"),
+                concat!("/v1/edge/", $path, "/{}/{}/{}"),
                 EDGE_TEST_TEAM_ID,
                 edge_test_season().to_api_string(),
                 EDGE_TEST_GAME_TYPE.to_int()
@@ -97,7 +94,7 @@ macro_rules! edge_case {
         EdgeCase {
             name: stringify!($call),
             path: format!(
-                concat!("/edge/", $path, "/{}/{}"),
+                concat!("/v1/edge/", $path, "/{}/{}"),
                 edge_test_season().to_api_string(),
                 EDGE_TEST_GAME_TYPE.to_int()
             ),
@@ -107,8 +104,8 @@ macro_rules! edge_case {
 }
 
 macro_rules! define_edge_cases {
-    ($( $kind:ident; $call:ident => $method_at:ident; $path:literal ),+ $(,)?) => {
-        $(define_edge_call!($kind; $call => $method_at);)+
+    ($( $kind:ident; $call:ident; $path:literal ),+ $(,)?) => {
+        $(define_edge_call!($kind; $call);)+
 
         fn edge_cases() -> Vec<EdgeCase> {
             vec![$(edge_case!($kind; $call; $path)),+]
@@ -119,28 +116,28 @@ macro_rules! define_edge_cases {
 // This single table generates both the endpoint calls and their expected paths.
 // Adding an Edge method therefore requires only one corresponding test entry.
 define_edge_cases! {
-    player; edge_skater_detail => edge_skater_detail_at; "skater-detail",
-    player; edge_skater_speed_detail => edge_skater_speed_detail_at; "skater-skating-speed-detail",
-    player; edge_skater_distance_detail => edge_skater_distance_detail_at; "skater-skating-distance-detail",
-    player; edge_skater_shot_speed_detail => edge_skater_shot_speed_detail_at; "skater-shot-speed-detail",
-    player; edge_skater_shot_location_detail => edge_skater_shot_location_detail_at; "skater-shot-location-detail",
-    player; edge_skater_zone_time => edge_skater_zone_time_at; "skater-zone-time",
-    player; edge_skater_comparison => edge_skater_comparison_at; "skater-comparison",
-    landing; edge_skater_landing => edge_skater_landing_at; "skater-landing",
-    player; edge_goalie_detail => edge_goalie_detail_at; "goalie-detail",
-    player; edge_goalie_5v5_detail => edge_goalie_5v5_detail_at; "goalie-5v5-detail",
-    player; edge_goalie_shot_location_detail => edge_goalie_shot_location_detail_at; "goalie-shot-location-detail",
-    player; edge_goalie_save_pctg_detail => edge_goalie_save_pctg_detail_at; "goalie-save-percentage-detail",
-    player; edge_goalie_comparison => edge_goalie_comparison_at; "goalie-comparison",
-    landing; edge_goalie_landing => edge_goalie_landing_at; "goalie-landing",
-    team; edge_team_detail => edge_team_detail_at; "team-detail",
-    team; edge_team_speed_detail => edge_team_speed_detail_at; "team-skating-speed-detail",
-    team; edge_team_distance_detail => edge_team_distance_detail_at; "team-skating-distance-detail",
-    team; edge_team_shot_speed_detail => edge_team_shot_speed_detail_at; "team-shot-speed-detail",
-    team; edge_team_shot_location_detail => edge_team_shot_location_detail_at; "team-shot-location-detail",
-    team; edge_team_zone_time_details => edge_team_zone_time_details_at; "team-zone-time-details",
-    team; edge_team_comparison => edge_team_comparison_at; "team-comparison",
-    landing; edge_team_landing => edge_team_landing_at; "team-landing",
+    player; edge_skater_detail; "skater-detail",
+    player; edge_skater_speed_detail; "skater-skating-speed-detail",
+    player; edge_skater_distance_detail; "skater-skating-distance-detail",
+    player; edge_skater_shot_speed_detail; "skater-shot-speed-detail",
+    player; edge_skater_shot_location_detail; "skater-shot-location-detail",
+    player; edge_skater_zone_time; "skater-zone-time",
+    player; edge_skater_comparison; "skater-comparison",
+    landing; edge_skater_landing; "skater-landing",
+    player; edge_goalie_detail; "goalie-detail",
+    player; edge_goalie_5v5_detail; "goalie-5v5-detail",
+    player; edge_goalie_shot_location_detail; "goalie-shot-location-detail",
+    player; edge_goalie_save_pctg_detail; "goalie-save-percentage-detail",
+    player; edge_goalie_comparison; "goalie-comparison",
+    landing; edge_goalie_landing; "goalie-landing",
+    team; edge_team_detail; "team-detail",
+    team; edge_team_speed_detail; "team-skating-speed-detail",
+    team; edge_team_distance_detail; "team-skating-distance-detail",
+    team; edge_team_shot_speed_detail; "team-shot-speed-detail",
+    team; edge_team_shot_location_detail; "team-shot-location-detail",
+    team; edge_team_zone_time_details; "team-zone-time-details",
+    team; edge_team_comparison; "team-comparison",
+    landing; edge_team_landing; "team-landing",
 }
 
 /// Verifies every Edge client method requests the documented URL path.
@@ -156,8 +153,8 @@ async fn test_edge_all_client_methods_path_contract() {
             .create_async()
             .await;
 
-        let client = Client::new().unwrap();
-        let result = (case.call)(&client, Endpoint::Custom(server.url())).await;
+        let client = Client::with_origin_override(server.url());
+        let result = (case.call)(&client).await;
 
         assert!(
             result.is_ok(),
@@ -182,8 +179,8 @@ async fn test_edge_all_client_methods_404_propagates_error() {
             .create_async()
             .await;
 
-        let client = Client::new().unwrap();
-        let result = (case.call)(&client, Endpoint::Custom(server.url())).await;
+        let client = Client::with_origin_override(server.url());
+        let result = (case.call)(&client).await;
 
         match result {
             Err(NHLApiError::ResourceNotFound { .. }) => {}

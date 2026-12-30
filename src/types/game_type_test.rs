@@ -1,7 +1,7 @@
 use super::*;
 
 /// All 15 variants paired with their Go-defined integer code, `Display`
-/// string, and snake_case `label()` — used to parameterize the
+/// string, and `snake_case` `label()` — used to parameterize the
 /// round-trip and label tests below instead of duplicating 15 near
 /// identical assertions per test.
 const ALL_VARIANTS: [(GameType, i32, &str, &str); 15] = [

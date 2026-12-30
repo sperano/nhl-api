@@ -23,12 +23,14 @@ const GOALIE_DISCRIMINATOR_FIELD: &str = "shotsAgainst";
 #[derive(Debug, Clone, Serialize, PartialEq)]
 #[serde(untagged)]
 pub enum GameLog {
+    /// A forward's or defenseman's line.
     Skater(SkaterGameLog),
+    /// A goalie's line.
     Goalie(GoalieGameLog),
 }
 
 /// Skater (forward/defense) game log entry
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct SkaterGameLog {
     pub game_id: GameId,
@@ -105,59 +107,64 @@ impl GameLog {
     /// The skater entry, or `None` for a goalie entry
     pub fn as_skater(&self) -> Option<&SkaterGameLog> {
         match self {
-            GameLog::Skater(entry) => Some(entry),
-            GameLog::Goalie(_) => None,
+            Self::Skater(entry) => Some(entry),
+            Self::Goalie(_) => None,
         }
     }
 
     /// The goalie entry, or `None` for a skater entry
     pub fn as_goalie(&self) -> Option<&GoalieGameLog> {
         match self {
-            GameLog::Skater(_) => None,
-            GameLog::Goalie(entry) => Some(entry),
+            Self::Skater(_) => None,
+            Self::Goalie(entry) => Some(entry),
         }
     }
 
+    /// The game's id.
     pub fn game_id(&self) -> GameId {
         match self {
-            GameLog::Skater(entry) => entry.game_id,
-            GameLog::Goalie(entry) => entry.game_id,
+            Self::Skater(entry) => entry.game_id,
+            Self::Goalie(entry) => entry.game_id,
         }
     }
 
+    /// The game's date, as the API sends it.
     pub fn game_date(&self) -> &str {
         match self {
-            GameLog::Skater(entry) => &entry.game_date,
-            GameLog::Goalie(entry) => &entry.game_date,
+            Self::Skater(entry) => &entry.game_date,
+            Self::Goalie(entry) => &entry.game_date,
         }
     }
 
+    /// Abbreviation of the player's team.
     pub fn team_abbrev(&self) -> &str {
         match self {
-            GameLog::Skater(entry) => &entry.team_abbrev,
-            GameLog::Goalie(entry) => &entry.team_abbrev,
+            Self::Skater(entry) => &entry.team_abbrev,
+            Self::Goalie(entry) => &entry.team_abbrev,
         }
     }
 
+    /// Abbreviation of the opposing team.
     pub fn opponent_abbrev(&self) -> &str {
         match self {
-            GameLog::Skater(entry) => &entry.opponent_abbrev,
-            GameLog::Goalie(entry) => &entry.opponent_abbrev,
+            Self::Skater(entry) => &entry.opponent_abbrev,
+            Self::Goalie(entry) => &entry.opponent_abbrev,
         }
     }
 
+    /// Whether the player's team was at home or on the road.
     pub fn home_road_flag(&self) -> HomeRoad {
         match self {
-            GameLog::Skater(entry) => entry.home_road_flag,
-            GameLog::Goalie(entry) => entry.home_road_flag,
+            Self::Skater(entry) => entry.home_road_flag,
+            Self::Goalie(entry) => entry.home_road_flag,
         }
     }
 
     /// Time on ice, `"MM:SS"`
     pub fn toi(&self) -> &str {
         match self {
-            GameLog::Skater(entry) => &entry.toi,
-            GameLog::Goalie(entry) => &entry.toi,
+            Self::Skater(entry) => &entry.toi,
+            Self::Goalie(entry) => &entry.toi,
         }
     }
 }

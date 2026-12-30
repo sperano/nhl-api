@@ -1,3 +1,37 @@
+//! Async client for the NHL's public APIs: the web API (schedules, standings,
+//! game center, players, teams, playoffs and Edge tracking stats), the
+//! `stats/rest` reports and player search. Responses deserialize into typed
+//! structs; game, player, team and franchise ids and seasons have their own
+//! types, and report queries are built with [`StatsQuery`].
+//!
+//! # Main entry points
+//!
+//! - [`Client`]: one async method per endpoint
+//! - [`ClientConfig`]: timeout, TLS, redirects, user agent or your own `reqwest::Client`
+//! - [`GameDate`]: a specific date, or "now"
+//! - [`Season`]: an NHL season such as 2023-2024
+//! - [`StatsQuery`]: filters, sort order and paging for `stats/rest` reports
+//! - [`NHLApiError`]: the error type of every request
+//!
+//! # Example
+//!
+//! ```no_run
+//! use nhl_api::Client;
+//!
+//! # #[tokio::main]
+//! # async fn main() -> Result<(), nhl_api::NHLApiError> {
+//! let client = Client::new()?;
+//! let schedule = client.daily_schedule(None).await?;
+//! println!("{}: {} games", schedule.date, schedule.number_of_games);
+//! # Ok(())
+//! # }
+//! ```
+//!
+//! # Features
+//!
+//! - `fixtures` (off by default): the `fixtures` module, with minimum-valid
+//!   response objects for your own tests.
+
 mod client;
 mod config;
 mod date;

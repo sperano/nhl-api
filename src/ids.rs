@@ -6,8 +6,7 @@ use std::str::FromStr;
 /// Generates a numeric ID newtype over `i64` with a uniform API:
 /// `new`/`as_i64`, `From<i64>`/`From<Id> for i64`, `Display`, `FromStr`,
 /// ordering/hashing derives, and serde support (serializes as an integer,
-/// deserializes from either an integer or a numeric string — mirroring the
-/// Go reference's `unmarshalNumericID`).
+/// deserializes from either an integer or a numeric string).
 macro_rules! numeric_id {
     (
         $(#[$meta:meta])*

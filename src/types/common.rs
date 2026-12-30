@@ -25,21 +25,21 @@ pub struct LocalizedString {
 }
 
 /// Conference information for a team
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Conference {
     pub abbr: String,
     pub name: String,
 }
 
 /// Division information for a team
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Division {
     pub abbr: String,
     pub name: String,
 }
 
 /// NHL Team information
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Team {
     pub name: String,
     pub common_name: String,
@@ -87,7 +87,7 @@ pub struct FranchisesResponse {
 
 /// Team roster information
 /// Team roster with players by position
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Roster {
     #[serde(default)]
     pub forwards: Vec<RosterPlayer>,
@@ -98,7 +98,7 @@ pub struct Roster {
 }
 
 /// Individual player in a team roster
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct RosterPlayer {
     pub id: PlayerId,
     pub headshot: String,

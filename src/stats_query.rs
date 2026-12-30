@@ -60,8 +60,10 @@ pub enum StatsQueryError {
 /// The direction of one [`SortKey`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub enum SortDirection {
+    /// Ascending (`ASC`).
     #[serde(rename = "ASC")]
     Asc,
+    /// Descending (`DESC`).
     #[serde(rename = "DESC")]
     Desc,
     /// Ascending, ignoring case (text fields).
@@ -80,6 +82,7 @@ pub struct SortKey {
 }
 
 impl SortKey {
+    /// Creates a sort criterion on the report field `property`.
     pub fn new(property: impl Into<String>, direction: SortDirection) -> Self {
         Self {
             property: property.into(),
@@ -96,8 +99,8 @@ enum RowLimit {
 
 /// Filters, sort order and paging for a `stats/rest` report.
 ///
-/// Every method consumes and returns the query. All filters are ANDed
-/// together, and without [`limit`](Self::limit) the API returns its default
+/// Every method consumes and returns the query. All filters are combined with
+/// AND, and without [`limit`](Self::limit) the API returns its default
 /// page of 50 rows.
 ///
 /// ```
@@ -122,11 +125,13 @@ pub struct StatsQuery {
 }
 
 impl StatsQuery {
+    /// Creates an empty query: no filters or sort, starting at row 0.
     pub fn new() -> Self {
         Self::default()
     }
 
     /// Adds a row filter (`cayenneExp`).
+    #[must_use]
     pub fn filter(mut self, expr: CayenneExpr) -> Self {
         self.filters.push(expr);
         self
@@ -134,17 +139,20 @@ impl StatsQuery {
 
     /// Adds a filter on the report's computed columns (`factCayenneExp`),
     /// e.g. `gamesPlayed>=80`.
+    #[must_use]
     pub fn fact_filter(mut self, expr: CayenneExpr) -> Self {
         self.fact_filters.push(expr);
         self
     }
 
     /// Only rows of this season (`seasonId=20242025`).
+    #[must_use]
     pub fn season(self, season: Season) -> Self {
         self.filter(CayenneExpr::field(SEASON_ID_FIELD).eq(season))
     }
 
     /// Only rows from `from` through `to`, inclusive.
+    #[must_use]
     pub fn seasons(self, from: Season, to: Season) -> Self {
         self.filter(
             CayenneExpr::field(SEASON_ID_FIELD)
@@ -153,26 +161,38 @@ impl StatsQuery {
         )
     }
 
+    /// Only rows of this game type (`gameTypeId`).
+    #[must_use]
     pub fn game_type(self, game_type: GameType) -> Self {
         self.filter(CayenneExpr::field("gameTypeId").eq(game_type))
     }
 
+    /// Only rows of this franchise (`franchiseId`).
+    #[must_use]
     pub fn franchise(self, franchise: FranchiseId) -> Self {
         self.filter(CayenneExpr::field("franchiseId").eq(franchise))
     }
 
+    /// Only rows against this franchise (`opponentFranchiseId`).
+    #[must_use]
     pub fn opponent_franchise(self, franchise: FranchiseId) -> Self {
         self.filter(CayenneExpr::field("opponentFranchiseId").eq(franchise))
     }
 
+    /// Only rows of this team (`teamId`).
+    #[must_use]
     pub fn team(self, team: TeamId) -> Self {
         self.filter(CayenneExpr::field("teamId").eq(team))
     }
 
+    /// Only rows of this player (`playerId`).
+    #[must_use]
     pub fn player(self, player: PlayerId) -> Self {
         self.filter(CayenneExpr::field("playerId").eq(player))
     }
 
+    /// Only rows of this game (`gameId`).
+    #[must_use]
     pub fn game(self, game: GameId) -> Self {
         self.filter(CayenneExpr::field("gameId").eq(game))
     }
@@ -180,6 +200,7 @@ impl StatsQuery {
     /// Only skaters/goalies in this position. The stats API codes wingers
     /// `L`/`R` where [`Position::code`] says `LW`/`RW`, and
     /// [`Position::Forward`] matches centers and both wings.
+    #[must_use]
     pub fn position(self, position: Position) -> Self {
         let code = |code: &str| CayenneExpr::field(POSITION_CODE_FIELD).eq(code);
         self.filter(match position {
@@ -193,61 +214,76 @@ impl StatsQuery {
     }
 
     /// Only players of this nationality, by three-letter code (`SWE`).
+    #[must_use]
     pub fn nationality(self, code: impl Into<String>) -> Self {
         self.filter(CayenneExpr::field("nationalityCode").eq(code.into()))
     }
 
     /// Only players born in this country, by three-letter code (`USA`).
+    #[must_use]
     pub fn birth_country(self, code: impl Into<String>) -> Self {
         self.filter(CayenneExpr::field("birthCountryCode").eq(code.into()))
     }
 
+    /// Only players drafted in this year (`draftYear`).
+    #[must_use]
     pub fn draft_year(self, year: u16) -> Self {
         self.filter(CayenneExpr::field("draftYear").eq(year))
     }
 
+    /// Only players drafted in this round (`draftRound`).
+    #[must_use]
     pub fn draft_round(self, round: u8) -> Self {
         self.filter(CayenneExpr::field("draftRound").eq(round))
     }
 
     /// Only rookies (`true`) or only non-rookies (`false`).
+    #[must_use]
     pub fn rookie(self, rookie: bool) -> Self {
         self.filter(CayenneExpr::field("isRookie").eq(u8::from(rookie)))
     }
 
     /// Only players still active.
+    #[must_use]
     pub fn active(self) -> Self {
         self.filter(CayenneExpr::field("active").eq(1u8))
     }
 
     /// Only Hall of Fame members.
+    #[must_use]
     pub fn hall_of_fame(self) -> Self {
         self.filter(CayenneExpr::field("isInHallOfFame").eq(1u8))
     }
 
+    /// Only players who shoot or catch with this hand (`shootsCatches`).
+    #[must_use]
     pub fn shoots_catches(self, handedness: Handedness) -> Self {
         self.filter(CayenneExpr::field("shootsCatches").eq(handedness.code()))
     }
 
     /// Only games played at home or on the road (use with
     /// [`by_game`](Self::by_game)).
+    #[must_use]
     pub fn home_road(self, home_road: HomeRoad) -> Self {
         self.filter(CayenneExpr::field("homeRoad").eq(home_road.code()))
     }
 
     /// Only goalie games with this decision (use with
     /// [`by_game`](Self::by_game)).
+    #[must_use]
     pub fn decision(self, decision: GoalieDecision) -> Self {
         self.filter(CayenneExpr::field("decision").eq(decision.code()))
     }
 
     /// Appends a sort criterion; earlier ones take precedence.
+    #[must_use]
     pub fn sort_by(mut self, field: impl Into<String>, direction: SortDirection) -> Self {
         self.sort.push(SortKey::new(field, direction));
         self
     }
 
     /// Skips the first `offset` rows.
+    #[must_use]
     pub fn start(mut self, offset: u32) -> Self {
         self.start = offset;
         self
@@ -255,12 +291,14 @@ impl StatsQuery {
 
     /// Returns at most `count` rows. Zero is rejected by
     /// [`validate`](Self::validate); use [`unlimited`](Self::unlimited).
+    #[must_use]
     pub fn limit(mut self, count: u32) -> Self {
         self.limit = Some(RowLimit::Count(count));
         self
     }
 
     /// Returns every matching row instead of the API's default page of 50.
+    #[must_use]
     pub fn unlimited(mut self) -> Self {
         self.limit = Some(RowLimit::Unlimited);
         self
@@ -268,18 +306,20 @@ impl StatsQuery {
 
     /// One row per player or team across the filtered seasons, instead of one
     /// per season.
+    #[must_use]
     pub fn aggregate(mut self, aggregate: bool) -> Self {
         self.aggregate = aggregate;
         self
     }
 
     /// One row per game instead of one per season.
+    #[must_use]
     pub fn by_game(mut self, by_game: bool) -> Self {
         self.by_game = by_game;
         self
     }
 
-    /// The `cayenneExp` text: every filter ANDed; empty without filters.
+    /// The `cayenneExp` text: every filter joined with AND; empty without filters.
     pub fn cayenne_exp(&self) -> String {
         cayenne::render_conjunction(&self.filters)
     }
@@ -290,14 +330,17 @@ impl StatsQuery {
         (!exp.is_empty()).then_some(exp)
     }
 
+    /// The sort criteria, in precedence order.
     pub fn sort_keys(&self) -> &[SortKey] {
         &self.sort
     }
 
+    /// Whether [`aggregate`](Self::aggregate) is on.
     pub fn is_aggregate(&self) -> bool {
         self.aggregate
     }
 
+    /// Whether [`by_game`](Self::by_game) is on.
     pub fn is_by_game(&self) -> bool {
         self.by_game
     }
@@ -332,6 +375,11 @@ impl StatsQuery {
     /// Checks the query can be sent: field names are plain identifiers (so
     /// they cannot smuggle in other syntax), numbers are finite, no `in ()`
     /// list is empty, and the limit is not zero.
+    ///
+    /// # Errors
+    /// Returns [`StatsQueryError::ZeroLimit`], [`StatsQueryError::InvalidField`],
+    /// [`StatsQueryError::NonFiniteValue`] or [`StatsQueryError::EmptyInList`] for the
+    /// first problem found.
     pub fn validate(&self) -> Result<(), StatsQueryError> {
         if self.limit == Some(RowLimit::Count(0)) {
             return Err(StatsQueryError::ZeroLimit);
@@ -373,7 +421,7 @@ fn validate_field(name: &str) -> Result<(), StatsQueryError> {
 }
 
 /// Checks a report name (`summary`, `realtime`, ...) is a plain identifier.
-pub(crate) fn validate_report(name: &str) -> Result<(), StatsQueryError> {
+pub fn validate_report(name: &str) -> Result<(), StatsQueryError> {
     if is_identifier(name) {
         Ok(())
     } else {
@@ -398,10 +446,9 @@ fn validate_expr(expr: &CayenneExpr) -> Result<(), StatsQueryError> {
         });
     });
     result?;
-    match expr.empty_in_field() {
-        Some(field) => Err(StatsQueryError::EmptyInList(field.to_string())),
-        None => Ok(()),
-    }
+    expr.empty_in_field().map_or(Ok(()), |field| {
+        Err(StatsQueryError::EmptyInList(field.to_string()))
+    })
 }
 
 #[cfg(test)]

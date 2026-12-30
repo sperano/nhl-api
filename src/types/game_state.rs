@@ -28,25 +28,22 @@ nhl_string_enum! {
 impl GameState {
     /// Returns true if the game has started (live or completed)
     pub fn has_started(&self) -> bool {
-        matches!(
-            self,
-            GameState::Live | GameState::Critical | GameState::Final | GameState::Off
-        )
+        matches!(self, Self::Live | Self::Critical | Self::Final | Self::Off)
     }
 
     /// Returns true if the game is completed
     pub fn is_final(&self) -> bool {
-        matches!(self, GameState::Final | GameState::Off)
+        matches!(self, Self::Final | Self::Off)
     }
 
     /// Returns true if the game is currently in progress
     pub fn is_live(&self) -> bool {
-        matches!(self, GameState::Live | GameState::Critical)
+        matches!(self, Self::Live | Self::Critical)
     }
 
     /// Returns true if the game is scheduled but not started
     pub fn is_scheduled(&self) -> bool {
-        matches!(self, GameState::Future | GameState::PreGame)
+        matches!(self, Self::Future | Self::PreGame)
     }
 }
 

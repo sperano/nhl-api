@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use crate::types::{GameOutcome, LocalizedString, PeriodDescriptor};
 
 /// A single value expressed in both imperial and metric units.
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct EdgeMeasurement {
     pub imperial: f64,
@@ -28,7 +28,7 @@ pub struct EdgeMeasurementWithOverlay {
 }
 
 /// A measurement with its league-relative percentile and league average.
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct EdgePercentileStat {
     pub imperial: f64,
@@ -51,14 +51,14 @@ pub struct EdgePercentileStatWithOverlay {
 }
 
 /// League average for a count-based stat.
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct EdgeCountLeagueAvg {
     pub value: f64,
 }
 
 /// A count-based stat with percentile and league average (skater / goalie).
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct EdgeCountPercentileStat {
     pub value: i32,
@@ -71,7 +71,7 @@ pub struct EdgeCountPercentileStat {
 /// Team Edge stats are rank-based; skater/goalie stats are percentile-based.
 /// These are intentionally **not** unified with [`EdgeCountPercentileStat`] —
 /// `rank` and `percentile` are different league-relative measures.
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct EdgeRankStat {
     pub value: i32,
@@ -96,7 +96,7 @@ pub struct EdgeRankStatWithOverlay {
 
 /// Game context for a "best-of" tracked stat (e.g. the game a top speed
 /// occurred in).
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct EdgeOverlay {
     pub player: EdgeOverlayPlayer,
@@ -112,7 +112,7 @@ pub struct EdgeOverlay {
 }
 
 /// Player identity embedded in an [`EdgeOverlay`].
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct EdgeOverlayPlayer {
     pub first_name: LocalizedString,
@@ -120,7 +120,7 @@ pub struct EdgeOverlayPlayer {
 }
 
 /// Team identity embedded in an [`EdgeOverlay`] or per-game entry.
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct EdgeOverlayTeam {
     pub abbrev: String,
@@ -128,7 +128,7 @@ pub struct EdgeOverlayTeam {
 }
 
 /// Which season / game-type combinations have Edge data available.
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct EdgeSeasonAvailability {
     pub id: i32,
@@ -136,7 +136,7 @@ pub struct EdgeSeasonAvailability {
 }
 
 /// Light / dark logo URLs for a team.
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct EdgeTeamLogo {
     pub light: String,
@@ -144,7 +144,7 @@ pub struct EdgeTeamLogo {
 }
 
 /// Team metadata embedded throughout the Edge responses.
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct EdgeTeamInfo {
     pub id: i32,
@@ -163,7 +163,7 @@ pub struct EdgeTeamInfo {
 }
 
 /// Player metadata embedded in skater Edge responses.
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct EdgeSkaterPlayer {
     pub id: i32,
@@ -245,7 +245,7 @@ pub struct EdgeComparisonSkatingDistanceDetails {
 }
 
 /// Zone-time percentages used in comparison endpoints.
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct EdgeComparisonZoneTimeDetails {
     pub offensive_zone_pctg: f64,
@@ -307,7 +307,7 @@ pub struct EdgeComparisonDistanceLast10Entry {
 }
 
 /// Zone-start percentages used in comparison endpoints.
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct EdgeComparisonZoneStarts {
     pub offensive_zone_starts: f64,

@@ -24,6 +24,11 @@ impl Client {
     /// # Ok(())
     /// # }
     /// ```
+    ///
+    /// # Errors
+    /// Returns [`NHLApiError::RequestError`] on a transport failure, [`NHLApiError::JsonError`]
+    /// if the body does not deserialize, and the matching status variant for a non-2xx
+    /// response (e.g. [`NHLApiError::ResourceNotFound`] for a 404).
     pub async fn playoff_bracket(&self, season: Season) -> Result<PlayoffBracket, NHLApiError> {
         self.client
             .get_json(
@@ -39,6 +44,11 @@ impl Client {
     ///
     /// A season without playoffs, or whose playoffs have not started, is a
     /// [`NHLApiError::ResourceNotFound`].
+    ///
+    /// # Errors
+    /// Returns [`NHLApiError::RequestError`] on a transport failure, [`NHLApiError::JsonError`]
+    /// if the body does not deserialize, and the matching status variant for a non-2xx
+    /// response (e.g. [`NHLApiError::ResourceNotFound`] for a 404).
     pub async fn playoff_series_carousel(
         &self,
         season: Season,
@@ -72,6 +82,13 @@ impl Client {
     /// # Ok(())
     /// # }
     /// ```
+    ///
+    /// # Errors
+    /// Returns [`NHLApiError::InvalidSeriesLetter`] for anything but an ASCII letter, without
+    /// sending a request. Otherwise returns
+    /// [`NHLApiError::RequestError`] on a transport failure, [`NHLApiError::JsonError`]
+    /// if the body does not deserialize, and the matching status variant for a non-2xx
+    /// response (e.g. [`NHLApiError::ResourceNotFound`] for a 404).
     pub async fn playoff_series_schedule(
         &self,
         season: Season,

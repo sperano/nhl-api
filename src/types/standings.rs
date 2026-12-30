@@ -6,7 +6,7 @@ use crate::date::Season;
 use super::common::{Conference, Division, LocalizedString, Team};
 
 /// Standing entry for a team
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Standing {
     #[serde(rename = "conferenceAbbrev", skip_serializing_if = "Option::is_none")]
     pub conference_abbrev: Option<String>,
@@ -87,6 +87,7 @@ impl Standing {
         }
     }
 
+    /// Games played: wins, losses, overtime losses and ties.
     pub fn games_played(&self) -> i32 {
         self.wins + self.losses + self.ot_losses + self.ties
     }
@@ -119,7 +120,7 @@ impl fmt::Display for Standing {
 }
 
 /// Standings response
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct StandingsResponse {
     pub standings: Vec<Standing>,
 }
@@ -135,7 +136,7 @@ pub struct SeasonInfo {
 }
 
 /// Seasons manifest response
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct SeasonsResponse {
     pub seasons: Vec<SeasonInfo>,
 }

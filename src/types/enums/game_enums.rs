@@ -26,7 +26,7 @@ nhl_string_enum! {
 impl PeriodType {
     /// Returns true if this is overtime (includes shootout)
     pub const fn is_overtime(&self) -> bool {
-        matches!(self, PeriodType::Overtime | PeriodType::Shootout)
+        matches!(self, Self::Overtime | Self::Shootout)
     }
 }
 
@@ -110,7 +110,7 @@ nhl_string_enum! {
 impl GameScheduleState {
     /// Returns true if the game is playable (not postponed/cancelled/suspended)
     pub const fn is_playable(&self) -> bool {
-        matches!(self, GameScheduleState::Ok)
+        matches!(self, Self::Ok)
     }
 }
 

@@ -1,5 +1,6 @@
+use std::fmt;
+
 use crate::config::ClientConfig;
-use crate::date::GameDate;
 use crate::error::NHLApiError;
 use crate::http_client::HttpClient;
 
@@ -7,7 +8,7 @@ use crate::http_client::HttpClient;
 /// no explicit limit.
 const DEFAULT_SEARCH_LIMIT: i32 = 20;
 
-mod endpoint_pairs;
+mod endpoints;
 mod game;
 mod player;
 mod playoffs;
@@ -21,17 +22,25 @@ mod team;
 /// Construct with [`Client::new`] (default configuration) or
 /// [`Client::with_config`] for custom timeouts, TLS settings, redirect
 /// handling, user agent, or an injected `reqwest::Client`.
+#[derive(Clone)]
 pub struct Client {
     client: HttpClient,
 }
 
 impl Client {
     /// Create a new NHL client with default configuration.
+    ///
+    /// # Errors
+    /// Returns [`NHLApiError::RequestError`] if the HTTP client cannot be built.
     pub fn new() -> Result<Self, NHLApiError> {
         Self::with_config(ClientConfig::default())
     }
 
     /// Create a new NHL client with custom configuration.
+    ///
+    /// # Errors
+    /// Returns [`NHLApiError::Other`] for a user agent that is not a valid header value,
+    /// and [`NHLApiError::RequestError`] if the HTTP client cannot be built.
     pub fn with_config(config: ClientConfig) -> Result<Self, NHLApiError> {
         Ok(Self {
             client: HttpClient::new(config)?,
@@ -48,10 +57,13 @@ impl Client {
                 .with_origin_override(origin),
         }
     }
+}
 
-    /// Resolve an optional date to an owned date with a caller-selected default.
-    fn resolve_date_or(date: Option<GameDate>, default: GameDate) -> GameDate {
-        date.unwrap_or(default)
+/// Omits the transport: a `reqwest::Client`'s configuration is verbose and may
+/// hold caller-supplied headers.
+impl fmt::Debug for Client {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Client").finish_non_exhaustive()
     }
 }
 

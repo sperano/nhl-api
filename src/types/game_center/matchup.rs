@@ -66,7 +66,7 @@ pub struct GameMatchup {
 }
 
 /// Team information in game matchup
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct MatchupTeam {
     pub id: TeamId,
     #[serde(rename = "commonName")]
@@ -102,7 +102,7 @@ pub struct GameSummary {
 }
 
 /// Scoring summary for a period
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct PeriodScoring {
     #[serde(rename = "periodDescriptor")]
     pub period_descriptor: PeriodDescriptor,
@@ -110,7 +110,7 @@ pub struct PeriodScoring {
 }
 
 /// Goal summary information
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct GoalSummary {
     /// `None` for goals in older games (2008-09 and earlier).
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -171,7 +171,7 @@ pub struct GoalSummary {
 }
 
 /// Assist summary information
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct AssistSummary {
     #[serde(rename = "playerId")]
     pub player_id: PlayerId,
@@ -187,7 +187,7 @@ pub struct AssistSummary {
 }
 
 /// Shootout attempt information
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct ShootoutAttempt {
     pub sequence: i32,
     #[serde(rename = "playerId")]
@@ -257,7 +257,7 @@ fn plain_or_localized_name<'de, D: Deserializer<'de>>(deserializer: D) -> Result
 }
 
 /// Penalty summary for a period
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct PeriodPenalties {
     #[serde(rename = "periodDescriptor")]
     pub period_descriptor: PeriodDescriptor,
@@ -265,7 +265,7 @@ pub struct PeriodPenalties {
 }
 
 /// Penalty summary information
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct PenaltySummary {
     #[serde(rename = "timeInPeriod")]
     pub time_in_period: String,
@@ -293,7 +293,7 @@ pub struct PenaltySummary {
 }
 
 /// Player information in penalty summary
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct PenaltyPlayer {
     #[serde(rename = "firstName")]
     pub first_name: LocalizedString,

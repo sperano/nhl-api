@@ -10,6 +10,11 @@ impl Client {
     ///
     /// Returns information about every franchise including historical/defunct teams.
     /// Each franchise includes the franchise ID, full name, common name, and place name.
+    ///
+    /// # Errors
+    /// Returns [`NHLApiError::RequestError`] on a transport failure, [`NHLApiError::JsonError`]
+    /// if the body does not deserialize, and the matching status variant for a non-2xx
+    /// response (e.g. [`NHLApiError::ResourceNotFound`] for a 404).
     pub async fn franchises(&self) -> Result<Vec<Franchise>, NHLApiError> {
         let response: FranchisesResponse = self
             .client
@@ -26,7 +31,7 @@ impl Client {
     /// # Arguments
     /// * `team_abbr` - Team abbreviation (e.g., "MTL", "TOR", "BUF"), validated as a [`TeamAbbrev`]
     /// * `season` - The season to fetch, e.g. `Season::new(2024)` for 2024-25
-    /// * `game_type` - Game type (RegularSeason, Playoffs, etc.)
+    /// * `game_type` - Game type (`RegularSeason`, Playoffs, etc.)
     ///
     /// # Example
     /// ```no_run
@@ -40,6 +45,13 @@ impl Client {
     /// # Ok(())
     /// # }
     /// ```
+    ///
+    /// # Errors
+    /// Returns [`NHLApiError::InvalidTeamAbbrev`] for an invalid abbreviation, without
+    /// sending a request. Otherwise returns
+    /// [`NHLApiError::RequestError`] on a transport failure, [`NHLApiError::JsonError`]
+    /// if the body does not deserialize, and the matching status variant for a non-2xx
+    /// response (e.g. [`NHLApiError::ResourceNotFound`] for a 404).
     pub async fn club_stats(
         &self,
         team_abbr: impl AsRef<str>,
@@ -81,6 +93,13 @@ impl Client {
     /// # Ok(())
     /// # }
     /// ```
+    ///
+    /// # Errors
+    /// Returns [`NHLApiError::InvalidTeamAbbrev`] for an invalid abbreviation, without
+    /// sending a request. Otherwise returns
+    /// [`NHLApiError::RequestError`] on a transport failure, [`NHLApiError::JsonError`]
+    /// if the body does not deserialize, and the matching status variant for a non-2xx
+    /// response (e.g. [`NHLApiError::ResourceNotFound`] for a 404).
     pub async fn club_stats_season(
         &self,
         team_abbr: impl AsRef<str>,
@@ -89,7 +108,7 @@ impl Client {
         self.client
             .get_json(
                 Endpoint::ApiWebV1,
-                &format!("club-stats-season/{}", team),
+                &format!("club-stats-season/{team}"),
                 &[],
             )
             .await
@@ -99,10 +118,17 @@ impl Client {
     ///
     /// # Arguments
     /// * `team_abbr` - Team abbreviation (e.g., "MTL", "TOR", "BUF"), validated as a [`TeamAbbrev`]
+    ///
+    /// # Errors
+    /// Returns [`NHLApiError::InvalidTeamAbbrev`] for an invalid abbreviation, without
+    /// sending a request. Otherwise returns
+    /// [`NHLApiError::RequestError`] on a transport failure, [`NHLApiError::JsonError`]
+    /// if the body does not deserialize, and the matching status variant for a non-2xx
+    /// response (e.g. [`NHLApiError::ResourceNotFound`] for a 404).
     pub async fn roster_current(&self, team_abbr: impl AsRef<str>) -> Result<Roster, NHLApiError> {
         let team = TeamAbbrev::new(team_abbr.as_ref())?;
         self.client
-            .get_json(Endpoint::ApiWebV1, &format!("roster/{}/current", team), &[])
+            .get_json(Endpoint::ApiWebV1, &format!("roster/{team}/current"), &[])
             .await
     }
 
@@ -111,6 +137,13 @@ impl Client {
     /// # Arguments
     /// * `team_abbr` - Team abbreviation (e.g., "MTL", "TOR", "BUF"), validated as a [`TeamAbbrev`]
     /// * `season` - The season to fetch, e.g. `Season::new(2024)` for 2024-25
+    ///
+    /// # Errors
+    /// Returns [`NHLApiError::InvalidTeamAbbrev`] for an invalid abbreviation, without
+    /// sending a request. Otherwise returns
+    /// [`NHLApiError::RequestError`] on a transport failure, [`NHLApiError::JsonError`]
+    /// if the body does not deserialize, and the matching status variant for a non-2xx
+    /// response (e.g. [`NHLApiError::ResourceNotFound`] for a 404).
     pub async fn roster_season(
         &self,
         team_abbr: impl AsRef<str>,
@@ -135,10 +168,17 @@ impl Client {
     ///
     /// # Arguments
     /// * `team_abbr` - Team abbreviation (e.g., "MTL", "TOR", "BUF"), validated as a [`TeamAbbrev`]
+    ///
+    /// # Errors
+    /// Returns [`NHLApiError::InvalidTeamAbbrev`] for an invalid abbreviation, without
+    /// sending a request. Otherwise returns
+    /// [`NHLApiError::RequestError`] on a transport failure, [`NHLApiError::JsonError`]
+    /// if the body does not deserialize, and the matching status variant for a non-2xx
+    /// response (e.g. [`NHLApiError::ResourceNotFound`] for a 404).
     pub async fn team_prospects(&self, team_abbr: impl AsRef<str>) -> Result<Roster, NHLApiError> {
         let team = TeamAbbrev::new(team_abbr.as_ref())?;
         self.client
-            .get_json(Endpoint::ApiWebV1, &format!("prospects/{}", team), &[])
+            .get_json(Endpoint::ApiWebV1, &format!("prospects/{team}"), &[])
             .await
     }
 }

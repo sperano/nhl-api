@@ -70,7 +70,7 @@ pub struct EdgeTeamSkatingSpeed {
 }
 
 /// Team distance-skated stats, embedded in [`EdgeTeamDetail`].
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct EdgeTeamDistance {
     pub total: EdgeRankStat,
@@ -94,7 +94,7 @@ pub struct EdgeTeamSogSummary {
 
 /// Team shot-on-goal detail for a specific rink area, embedded in
 /// [`EdgeTeamDetail`].
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct EdgeTeamSogAreaDetail {
     pub area: String,
@@ -107,7 +107,7 @@ pub struct EdgeTeamSogAreaDetail {
 /// Distinct from [`EdgeTeamZoneTimeByStrength`] (used by the standalone
 /// `edge/team-zone-time-details` endpoint, see [`EdgeTeamZoneTimeDetails`]) —
 /// this is a single all-strengths summary, not broken down by strength code.
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct EdgeTeamZoneTime {
     pub offensive_zone_pctg: f64,
@@ -179,7 +179,7 @@ pub struct EdgeTeamShotSpeedEntry {
 }
 
 /// Response from `edge/team-shot-location-detail/{team}/{season}/{gameType}`.
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct EdgeTeamShotLocationDetail {
     pub team: EdgeTeamInfo,
@@ -189,7 +189,7 @@ pub struct EdgeTeamShotLocationDetail {
 
 /// A shot-location breakdown for a rink area, embedded in
 /// [`EdgeTeamShotLocationDetail`].
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct EdgeTeamShotLocationEntry {
     pub area: String,
@@ -243,7 +243,7 @@ pub struct EdgeTeamZoneTimeByStrength {
 
 /// Aggregated shot-differential stats (gotcha B). Shared between
 /// [`EdgeTeamZoneTimeDetails`] and [`EdgeTeamComparison`].
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct EdgeTeamShotDifferential {
     pub shot_attempt_differential: f64,

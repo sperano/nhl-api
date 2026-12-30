@@ -13,7 +13,7 @@ use super::schedule::ScheduleGame;
 /// A month without games (the off-season, the 2004-05 lockout) has an empty
 /// `games`; `previous_month`/`next_month` then skip to the nearest month that
 /// has games.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct TeamMonthScheduleResponse {
     /// `YYYY-MM`; `None` for the team's first month on record.
@@ -33,7 +33,7 @@ pub struct TeamMonthScheduleResponse {
 }
 
 /// The teams playing in a week (`/schedule-calendar/{date}`).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ScheduleCalendar {
     /// `YYYY-MM-DD`, the requested date.
@@ -50,7 +50,7 @@ pub struct ScheduleCalendar {
 }
 
 /// A team of a [`ScheduleCalendar`].
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct CalendarTeam {
     pub id: TeamId,

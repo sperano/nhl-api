@@ -62,10 +62,10 @@ fn test_i64_from_game_id() {
 #[test]
 fn test_game_id_display() {
     let id = GameId::new(2024030405);
-    assert_eq!(format!("{}", id), "2024030405");
+    assert_eq!(format!("{id}"), "2024030405");
 
     let negative_id = GameId::new(-123);
-    assert_eq!(format!("{}", negative_id), "-123");
+    assert_eq!(format!("{negative_id}"), "-123");
 }
 
 #[test]

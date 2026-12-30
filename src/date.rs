@@ -46,7 +46,7 @@ pub enum SeasonError {
 }
 
 /// A date wrapper for NHL API calls that can be "now" or a specific date
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum GameDate {
     /// Use the current date
     #[default]
@@ -56,27 +56,24 @@ pub enum GameDate {
 }
 
 impl GameDate {
-    /// Create a GameDate from today's date (UTC).
+    /// Create a `GameDate` from today's date (UTC).
     pub fn today() -> Self {
         Self::Date(chrono::Utc::now().date_naive())
     }
 
-    /// Create a GameDate from a specific date
+    /// Create a `GameDate` from a specific date
     pub fn from_date(date: NaiveDate) -> Self {
         Self::Date(date)
     }
 
-    /// Create a GameDate from year, month, day
+    /// Create a `GameDate` from year, month, day
     pub fn from_ymd(year: i32, month: u32, day: u32) -> Option<Self> {
         NaiveDate::from_ymd_opt(year, month, day).map(Self::Date)
     }
 
     /// Convert to API string format (YYYY-MM-DD or "now")
     pub fn to_api_string(&self) -> String {
-        match self {
-            Self::Now => "now".to_string(),
-            Self::Date(date) => date.format("%Y-%m-%d").to_string(),
-        }
+        self.to_string()
     }
 
     /// Convert to the API's month format (`YYYY-MM` or "now").
@@ -96,6 +93,7 @@ impl GameDate {
     }
 
     /// Add or subtract days from the date
+    #[must_use]
     pub fn add_days(&self, days: i64) -> Self {
         Self::Date(self.as_date() + chrono::Duration::days(days))
     }
@@ -121,7 +119,10 @@ impl From<NaiveDate> for GameDate {
 
 impl fmt::Display for GameDate {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}", self.to_api_string())
+        match self {
+            Self::Now => f.write_str("now"),
+            Self::Date(date) => write!(f, "{}", date.format("%Y-%m-%d")),
+        }
     }
 }
 
@@ -174,6 +175,10 @@ impl Season {
     /// given. Any other range returns [`SeasonError::InvalidYears`]; a year
     /// outside `1000..=9999` returns [`SeasonError::YearOutOfRange`], since its
     /// season would have no `YYYYYYYY` id.
+    ///
+    /// # Errors
+    /// Returns [`SeasonError::YearOutOfRange`] or [`SeasonError::InvalidYears`], as
+    /// described above.
     pub fn from_years(start_year: u16, end_year: u16) -> Result<Self, SeasonError> {
         let year_range = MIN_SEASON_YEAR..=MAX_SEASON_YEAR;
         if !year_range.contains(&start_year) || !year_range.contains(&end_year) {
@@ -228,6 +233,10 @@ impl Season {
     /// Parse a season from either `"YYYYYYYY"` (e.g. `"20232024"`) or
     /// `"YYYY-YYYY"` (e.g. `"2023-2024"`) form. Single-year seasons such as
     /// `"20042004"` are accepted. Each year must be exactly four ASCII digits.
+    ///
+    /// # Errors
+    /// Returns [`SeasonError::InvalidFormat`] for text in neither form, and otherwise
+    /// the errors of [`Season::from_years`].
     pub fn parse(s: &str) -> Result<Self, SeasonError> {
         let (start, end) = match s.split_once('-') {
             Some(halves) => halves,
@@ -337,7 +346,7 @@ impl From<Season> for i32 {
 
 impl From<Season> for i64 {
     fn from(season: Season) -> Self {
-        i64::from(season.id())
+        Self::from(season.id())
     }
 }
 
@@ -385,10 +394,10 @@ impl<'de> serde::Deserialize<'de> for Season {
             where
                 E: serde::de::Error,
             {
-                match i64::try_from(value) {
-                    Ok(v) => Season::try_from(v).map_err(E::custom),
-                    Err(_) => Err(E::custom(format!("invalid season integer: {value}"))),
-                }
+                i64::try_from(value).map_or_else(
+                    |_| Err(E::custom(format!("invalid season integer: {value}"))),
+                    |v| Season::try_from(v).map_err(E::custom),
+                )
             }
 
             fn visit_str<E>(self, value: &str) -> Result<Season, E>
