@@ -178,38 +178,63 @@ async fn test_get_json_error_body_read_stops_at_cap() {
     );
 }
 
-/// Bytes the mock writes before its body writer fails part-way.
+/// Bytes the server sends before it closes the connection mid-body.
 const BYTES_BEFORE_READ_ERROR: usize = 100;
+
+/// `Content-Length` the server announces: more than it sends, so the client's
+/// body read fails once the connection closes.
+const ANNOUNCED_BODY_BYTES: usize = BYTES_BEFORE_READ_ERROR * 2;
+
+/// Serves one request on a raw TCP socket: a 500 announcing
+/// `ANNOUNCED_BODY_BYTES` of body, only `BYTES_BEFORE_READ_ERROR` of them,
+/// then a closed connection. A mock server cannot do this reliably: hyper may
+/// drop the bytes it buffered when the body stream fails.
+fn truncated_body_server() -> (String, std::thread::JoinHandle<()>) {
+    use std::io::{BufRead, BufReader, Write};
+
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    let handle = std::thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        // Read the whole request first: closing with unread input sends a
+        // reset, which can discard the bytes sent before it.
+        let mut reader = BufReader::new(stream.try_clone().unwrap());
+        let mut line = String::new();
+        while reader.read_line(&mut line).unwrap() > 0 && line != "\r\n" {
+            line.clear();
+        }
+        let head = format!(
+            "HTTP/1.1 500 Internal Server Error\r\n\
+             Content-Length: {ANNOUNCED_BODY_BYTES}\r\n\
+             Connection: close\r\n\r\n"
+        );
+        stream.write_all(head.as_bytes()).unwrap();
+        stream.write_all(&[b'a'; BYTES_BEFORE_READ_ERROR]).unwrap();
+        stream.flush().unwrap();
+        stream.shutdown(std::net::Shutdown::Write).unwrap();
+    });
+    (url, handle)
+}
 
 #[tokio::test]
 async fn test_get_json_error_body_read_error_keeps_bytes_read_before_it() {
-    let mut server = mockito::Server::new_async().await;
-    let _mock = server
-        .mock("GET", "/broken-error")
-        .with_status(500)
-        .with_chunked_body(|writer| {
-            writer.write_all(&[b'a'; BYTES_BEFORE_READ_ERROR])?;
-            writer.flush()?;
-            Err(std::io::Error::other("body cut short"))
-        })
-        .create_async()
-        .await;
+    let (url, server) = truncated_body_server();
 
-    let result = get(
-        &http_client(ClientConfig::default()),
-        &server,
-        "broken-error",
-    )
-    .await;
+    let result: Result<Empty, NHLApiError> = http_client(ClientConfig::default())
+        .get_json(Endpoint::Custom(url.clone()), "broken-error", &[])
+        .await;
 
     match result.unwrap_err() {
         NHLApiError::ServerError { message, .. } => {
-            let prefix = format!("Request to {}/broken-error failed: ", server.url());
-            let snippet = message.strip_prefix(&prefix).expect("message prefix");
+            let prefix = format!("Request to {url}/broken-error failed: ");
+            let snippet = message
+                .strip_prefix(&prefix)
+                .unwrap_or_else(|| panic!("message prefix: {message:?}"));
             assert_eq!(snippet, "a".repeat(BYTES_BEFORE_READ_ERROR));
         }
         other => panic!("Expected ServerError, got {other:?}"),
     }
+    server.join().unwrap();
 }
 
 // ===== Query parameters =====
