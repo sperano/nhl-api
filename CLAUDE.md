@@ -293,8 +293,8 @@ produced yet:
 ### Testing Strategy
 
 - Unit tests live in a sibling `<module>_test.rs` file, declared by the source module with
-  `#[cfg(test)] #[path = "<module>_test.rs"] mod <name>;` (usually `tests`; a module with several test modules or a contract suite picks descriptive names,
-  e.g. `season_tests`, `transport_tests`, `standings_test`, `methods_contract`;
+  `#[cfg(test)] #[path = "<module>_test.rs"] mod <name>;` (usually `tests`; some modules use a descriptive name instead, e.g. `season_tests`,
+  `transport_tests`, `standings_test`, `methods_contract`; no rule picks it, so keep the existing name;
   never an inline `mod <name> { ... }`). Use the
   repository-root `tests/` directory for integration tests.
 - Tests cover: happy paths, edge cases, error conditions, deserialization with missing fields
