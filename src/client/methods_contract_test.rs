@@ -151,14 +151,12 @@ fn standings_cases() -> Vec<MethodCase> {
 
 fn shift_chart_request() -> Request {
     Request {
-        query: Matcher::AllOf(vec![
-            Matcher::UrlEncoded(
-                "cayenneExp".into(),
-                "gameId=2025020001 and ((duration != '00:00' and typeCode = 517) or typeCode != 517 )"
-                    .into(),
-            ),
-            Matcher::UrlEncoded("exclude".into(), "eventDetails".into()),
-        ]),
+        // Exact, so the parameter order and the encoding are pinned too.
+        query: Matcher::Exact(
+            "cayenneExp=gameId%3D2025020001+and+%28%28duration+%21%3D+%2700%3A00%27+and+\
+             typeCode+%3D+517%29+or+typeCode+%21%3D+517+%29&exclude=eventDetails"
+                .into(),
+        ),
         ..request("/stats/rest/en/shiftcharts", SHIFT_CHART)
     }
 }

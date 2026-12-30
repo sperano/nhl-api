@@ -178,6 +178,40 @@ async fn test_get_json_error_body_read_stops_at_cap() {
     );
 }
 
+/// Bytes the mock writes before its body writer fails part-way.
+const BYTES_BEFORE_READ_ERROR: usize = 100;
+
+#[tokio::test]
+async fn test_get_json_error_body_read_error_keeps_bytes_read_before_it() {
+    let mut server = mockito::Server::new_async().await;
+    let _mock = server
+        .mock("GET", "/broken-error")
+        .with_status(500)
+        .with_chunked_body(|writer| {
+            writer.write_all(&[b'a'; BYTES_BEFORE_READ_ERROR])?;
+            writer.flush()?;
+            Err(std::io::Error::other("body cut short"))
+        })
+        .create_async()
+        .await;
+
+    let result = get(
+        &http_client(ClientConfig::default()),
+        &server,
+        "broken-error",
+    )
+    .await;
+
+    match result.unwrap_err() {
+        NHLApiError::ServerError { message, .. } => {
+            let prefix = format!("Request to {}/broken-error failed: ", server.url());
+            let snippet = message.strip_prefix(&prefix).expect("message prefix");
+            assert_eq!(snippet, "a".repeat(BYTES_BEFORE_READ_ERROR));
+        }
+        other => panic!("Expected ServerError, got {other:?}"),
+    }
+}
+
 // ===== Query parameters =====
 
 #[tokio::test]
