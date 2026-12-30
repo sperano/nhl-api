@@ -292,8 +292,11 @@ produced yet:
 
 ### Testing Strategy
 
-- Unit tests may be inline `#[cfg(test)] mod tests` or in sibling `_test.rs` modules declared by
-  the source module. Use the repository-root `tests/` directory for integration tests.
+- Unit tests live in a sibling `<module>_test.rs` file, declared by the source module with
+  `#[cfg(test)] #[path = "<module>_test.rs"] mod <name>;` (usually `tests`; some modules use a descriptive name instead, e.g. `season_tests`,
+  `transport_tests`, `standings_test`, `methods_contract`; no rule picks it, so keep the existing name;
+  never an inline `mod <name> { ... }`). Use the
+  repository-root `tests/` directory for integration tests.
 - Tests cover: happy paths, edge cases, error conditions, deserialization with missing fields
 - Deserialization tests use JSON string literals matching actual API responses; prefer the recorded
   responses below, since hand-written JSON misses whole classes of real payloads
