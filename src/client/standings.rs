@@ -15,7 +15,7 @@ impl Client {
     /// Returns an [`NHLApiError`] if the standings request fails or the
     /// response cannot be deserialized.
     pub async fn teams(&self, date: Option<GameDate>) -> Result<Vec<Team>, NHLApiError> {
-        let date = Self::resolve_date_or(date, GameDate::default());
+        let date = date.unwrap_or_default();
         let standings_response = self.fetch_standings_data(&date.to_api_string()).await?;
         let teams = standings_response
             .standings
@@ -28,7 +28,7 @@ impl Client {
 
     async fn fetch_standings_data(&self, date: &str) -> Result<StandingsResponse, NHLApiError> {
         self.client
-            .get_json(Endpoint::ApiWebV1, &format!("standings/{}", date), None)
+            .get_json(Endpoint::ApiWebV1, &format!("standings/{date}"), None)
             .await
     }
 
@@ -79,6 +79,11 @@ impl Client {
     /// Gets metadata for all NHL seasons.
     ///
     /// Returns information about every season including start date, end date, etc.
+    ///
+    /// # Errors
+    /// Returns [`NHLApiError::RequestError`] on a transport failure, [`NHLApiError::JsonError`]
+    /// if the body does not deserialize, and the matching status variant for a non-2xx
+    /// response (e.g. [`NHLApiError::ResourceNotFound`] for a 404).
     pub async fn season_standing_manifest(&self) -> Result<Vec<SeasonInfo>, NHLApiError> {
         let response: SeasonsResponse = self
             .client

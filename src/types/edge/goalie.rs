@@ -33,7 +33,7 @@ pub struct EdgeGoalieDetail {
 }
 
 /// Top-level goalie stat entries, embedded in [`EdgeGoalieDetail`].
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct EdgeGoalieStatsSummary {
     pub goals_against_avg: EdgeGoalieStatEntry,
@@ -48,7 +48,7 @@ pub struct EdgeGoalieStatsSummary {
 /// Unlike the shared [`super::common::EdgeCountPercentileStat`], the goalie
 /// endpoints send `leagueAvg` as a plain number here, not a nested
 /// `{value: ...}` object — keep this a distinct type rather than unifying.
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct EdgeGoalieStatEntry {
     pub value: f64,
@@ -132,14 +132,14 @@ pub struct EdgeGoalieSavePctgDetail {
     pub seasons_with_edge_stats: Vec<EdgeSeasonAvailability>,
     pub save_pctg_last10: Vec<EdgeGoalieSavePctgEntry>,
     /// Gotcha A: an object (`{gamesAbove900, pctgGamesAbove900}`), not an
-    /// array — genuinely nullable, matching Go's `*EdgeGoalieSavePctgStatDetail`.
+    /// array — genuinely nullable.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub save_pctg_details: Option<EdgeGoalieSavePctgStatDetail>,
 }
 
 /// Aggregated save-percentage statistics (gotcha A). Both fields are
-/// independently nullable, mirroring Go's pointer fields.
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+/// independently nullable.
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct EdgeGoalieSavePctgStatDetail {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -183,9 +183,9 @@ pub struct EdgeGoalieComparisonShotDetail {
 /// Overall save-percentage details, used in [`EdgeGoalieComparison`].
 ///
 /// Unlike [`EdgeGoalieSavePctgStatDetail`] (gotcha A), these fields are
-/// plain scalars in Go (no pointer/`omitempty`) — only the parent field on
-/// [`EdgeGoalieComparison`] is nullable.
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+/// plain scalars — only the parent field on [`EdgeGoalieComparison`] is
+/// nullable.
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct EdgeGoalieComparisonSavePctgDetails {
     pub games_above_900: i32,
@@ -196,7 +196,7 @@ pub struct EdgeGoalieComparisonSavePctgDetails {
 }
 
 /// 5v5 save-percentage details, used in [`EdgeGoalieComparison`].
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct EdgeGoalieComparisonSavePctg5v5Details {
     pub save_pctg: f64,

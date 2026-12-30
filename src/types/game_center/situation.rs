@@ -83,9 +83,9 @@ impl GameSituation {
         let base = format!("{}v{}", self.away_skaters, self.home_skaters);
 
         if self.is_empty_net() {
-            format!("{} EN", base)
+            format!("{base} EN")
         } else if !self.is_even_strength() {
-            format!("{} PP", base)
+            format!("{base} PP")
         } else {
             base
         }

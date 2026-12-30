@@ -35,13 +35,13 @@ impl Position {
     pub const fn is_forward(&self) -> bool {
         matches!(
             self,
-            Position::Center | Position::LeftWing | Position::RightWing | Position::Forward
+            Self::Center | Self::LeftWing | Self::RightWing | Self::Forward
         )
     }
 
     /// Returns true if this is a skater position (not goalie)
     pub const fn is_skater(&self) -> bool {
-        !matches!(self, Position::Goalie)
+        !matches!(self, Self::Goalie)
     }
 }
 
@@ -489,7 +489,7 @@ mod tests {
                 enum_name: "position",
                 value: "X".to_string(),
             };
-            assert_eq!(format!("{}", err), r#"invalid position: "X""#);
+            assert_eq!(format!("{err}"), r#"invalid position: "X""#);
         }
 
         #[test]
@@ -498,7 +498,7 @@ mod tests {
                 enum_name: "goalie decision",
                 value: "X".to_string(),
             };
-            assert_eq!(format!("{}", err), r#"invalid goalie decision: "X""#);
+            assert_eq!(format!("{err}"), r#"invalid goalie decision: "X""#);
         }
     }
 }

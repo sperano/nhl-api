@@ -4,6 +4,20 @@ All notable changes to this project are documented in this file.
 
 ## Unreleased
 
+### Added
+
+- `Client` implements `Clone` (cheap: the inner HTTP client is reference-counted) and `Debug`
+  (prints `Client { .. }`, not the transport configuration).
+- `GameDate` implements `Copy`, `Eq` and `Hash`; response structs without floats implement `Eq`,
+  and small all-`Copy` structs implement `Copy`.
+- `#[must_use]` on the `ClientConfig::with_*` and `StatsQuery`/`CayenneExpr` builder methods.
+- Crate-level documentation with an example, and `# Errors` sections on the client methods.
+
+### Changed
+
+- `thiserror` 2.x (was 1.x).
+- String enums deserialize without allocating an owned `String` per value.
+
 ### Fixed
 
 - `Cargo.lock` is committed again, so the Rust 1.82 MSRV build (`--locked`) passes. A fresh

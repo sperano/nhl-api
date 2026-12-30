@@ -4,28 +4,22 @@ use reqwest::header::{HeaderMap, HeaderValue, ACCEPT, USER_AGENT};
 use reqwest::{Client, Response};
 use std::borrow::Cow;
 use std::collections::HashMap;
+use std::fmt;
 use tracing::debug;
 
 #[derive(Debug, Clone)]
 pub enum Endpoint {
     ApiWebV1,
-    #[allow(dead_code)]
-    ApiCore,
     ApiStats,
     SearchV1,
-    #[cfg(test)]
-    Custom(String),
 }
 
 impl Endpoint {
     pub fn base_url(&self) -> &str {
         match self {
-            Endpoint::ApiWebV1 => "https://api-web.nhle.com/v1/",
-            Endpoint::ApiCore => "https://api.nhle.com/",
-            Endpoint::ApiStats => "https://api.nhle.com/stats/rest/",
-            Endpoint::SearchV1 => "https://search.d3.nhle.com/api/v1/",
-            #[cfg(test)]
-            Endpoint::Custom(url) => url.as_str(),
+            Self::ApiWebV1 => "https://api-web.nhle.com/v1/",
+            Self::ApiStats => "https://api.nhle.com/stats/rest/",
+            Self::SearchV1 => "https://search.d3.nhle.com/api/v1/",
         }
     }
 }
@@ -38,6 +32,7 @@ const MAX_ERROR_BODY_BYTES: usize = 4096;
 /// `ClientConfig::follow_redirects` is enabled.
 const MAX_REDIRECTS: usize = 10;
 
+#[derive(Clone)]
 pub struct HttpClient {
     client: Client,
     /// Test-only scheme and host (e.g. a mock server's URL) that replace those
@@ -45,6 +40,14 @@ pub struct HttpClient {
     /// distinguishable. Lets mock tests drive the public `Client` methods.
     #[cfg(test)]
     origin_override: Option<String>,
+}
+
+/// Omits the inner `reqwest::Client`, whose configuration may hold
+/// caller-supplied headers.
+impl fmt::Debug for HttpClient {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("HttpClient").finish_non_exhaustive()
+    }
 }
 
 impl HttpClient {
@@ -70,7 +73,7 @@ impl HttpClient {
         headers.insert(
             USER_AGENT,
             HeaderValue::from_str(user_agent).map_err(|_| {
-                NHLApiError::Other(format!("invalid User-Agent header: {:?}", user_agent))
+                NHLApiError::Other(format!("invalid User-Agent header: {user_agent:?}"))
             })?,
         );
 
@@ -117,9 +120,9 @@ impl HttpClient {
 
     fn error_from_status(status_code: u16, url: &str, body_snippet: &str) -> NHLApiError {
         let message = if body_snippet.is_empty() {
-            format!("Request to {} failed", url)
+            format!("Request to {url} failed")
         } else {
-            format!("Request to {} failed: {}", url, body_snippet)
+            format!("Request to {url} failed: {body_snippet}")
         };
 
         macro_rules! error_variant {
@@ -139,7 +142,7 @@ impl HttpClient {
             403 => error_variant!(Forbidden),
             500..=599 => error_variant!(ServerError),
             _ => NHLApiError::ApiError {
-                message: format!("Unexpected error: {}", message),
+                message: format!("Unexpected error: {message}"),
                 status_code,
             },
         }
@@ -149,9 +152,9 @@ impl HttpClient {
         if base.ends_with('/') && resource.starts_with('/') {
             format!("{}{}", base, &resource[1..])
         } else if !base.ends_with('/') && !resource.starts_with('/') {
-            format!("{}/{}", base, resource)
+            format!("{base}/{resource}")
         } else {
-            format!("{}{}", base, resource)
+            format!("{base}{resource}")
         }
     }
 
@@ -226,18 +229,19 @@ mod tests {
         assert!(client.is_ok(), "HttpClient creation should succeed");
     }
 
+    /// A client whose requests go to `server`, under the endpoint's base path.
+    fn mock_client(config: ClientConfig, server: &mockito::Server) -> HttpClient {
+        HttpClient::new(config)
+            .unwrap()
+            .with_origin_override(server.url())
+    }
+
     // ===== Endpoint Tests =====
 
     #[test]
     fn test_endpoint_base_url_api_web_v1() {
         let endpoint = Endpoint::ApiWebV1;
         assert_eq!(endpoint.base_url(), "https://api-web.nhle.com/v1/");
-    }
-
-    #[test]
-    fn test_endpoint_base_url_api_core() {
-        let endpoint = Endpoint::ApiCore;
-        assert_eq!(endpoint.base_url(), "https://api.nhle.com/");
     }
 
     #[test]
@@ -262,23 +266,8 @@ mod tests {
     #[test]
     fn test_endpoint_debug_format() {
         let endpoint = Endpoint::ApiWebV1;
-        let debug_str = format!("{:?}", endpoint);
+        let debug_str = format!("{endpoint:?}");
         assert!(debug_str.contains("ApiWebV1"));
-    }
-
-    #[test]
-    fn test_endpoint_custom() {
-        let custom_url = "http://localhost:8080/api/";
-        let endpoint = Endpoint::Custom(custom_url.to_string());
-        assert_eq!(endpoint.base_url(), custom_url);
-    }
-
-    #[test]
-    fn test_endpoint_custom_clone() {
-        let custom_url = "http://localhost:8080/api/";
-        let endpoint1 = Endpoint::Custom(custom_url.to_string());
-        let endpoint2 = endpoint1.clone();
-        assert_eq!(endpoint1.base_url(), endpoint2.base_url());
     }
 
     // ===== URL Building Tests =====
@@ -392,41 +381,37 @@ mod tests {
 
         assert!(
             expected_variant(&error),
-            "Expected specific error variant for status {}, got {:?}",
-            status_code,
-            error
+            "Expected specific error variant for status {status_code}, got {error:?}"
         );
 
         // Verify the status code is preserved in the error
         let actual_status = match &error {
-            NHLApiError::ResourceNotFound { status_code, .. } => *status_code,
-            NHLApiError::RateLimitExceeded { status_code, .. } => *status_code,
-            NHLApiError::BadRequest { status_code, .. } => *status_code,
-            NHLApiError::Unauthorized { status_code, .. } => *status_code,
-            NHLApiError::Forbidden { status_code, .. } => *status_code,
-            NHLApiError::ServerError { status_code, .. } => *status_code,
-            NHLApiError::ApiError { status_code, .. } => *status_code,
-            _ => panic!("Unexpected error variant: {:?}", error),
+            NHLApiError::ResourceNotFound { status_code, .. }
+            | NHLApiError::RateLimitExceeded { status_code, .. }
+            | NHLApiError::BadRequest { status_code, .. }
+            | NHLApiError::Unauthorized { status_code, .. }
+            | NHLApiError::Forbidden { status_code, .. }
+            | NHLApiError::ServerError { status_code, .. }
+            | NHLApiError::ApiError { status_code, .. } => *status_code,
+            _ => panic!("Unexpected error variant: {error:?}"),
         };
         assert_eq!(actual_status, status_code);
         assert_eq!(error.status_code(), Some(status_code));
 
         // Verify the message contains expected text
         let actual_message = match &error {
-            NHLApiError::ResourceNotFound { message, .. } => message,
-            NHLApiError::RateLimitExceeded { message, .. } => message,
-            NHLApiError::BadRequest { message, .. } => message,
-            NHLApiError::Unauthorized { message, .. } => message,
-            NHLApiError::Forbidden { message, .. } => message,
-            NHLApiError::ServerError { message, .. } => message,
-            NHLApiError::ApiError { message, .. } => message,
+            NHLApiError::ResourceNotFound { message, .. }
+            | NHLApiError::RateLimitExceeded { message, .. }
+            | NHLApiError::BadRequest { message, .. }
+            | NHLApiError::Unauthorized { message, .. }
+            | NHLApiError::Forbidden { message, .. }
+            | NHLApiError::ServerError { message, .. }
+            | NHLApiError::ApiError { message, .. } => message,
             _ => panic!("Unexpected error variant"),
         };
         assert!(
             actual_message.contains(expected_message_contains),
-            "Expected message to contain '{}', got '{}'",
-            expected_message_contains,
-            actual_message
+            "Expected message to contain '{expected_message_contains}', got '{actual_message}'"
         );
     }
 
@@ -550,18 +535,16 @@ mod tests {
 
         let mut server = mockito::Server::new_async().await;
         let _mock = server
-            .mock("GET", "/test/resource")
+            .mock("GET", "/v1/test/resource")
             .with_status(200)
             .with_header("content-type", "application/json")
             .with_body(r#"{"id": 42, "name": "test data"}"#)
             .create_async()
             .await;
 
-        let config = ClientConfig::default();
-        let http_client = HttpClient::new(config).unwrap();
+        let http_client = mock_client(ClientConfig::default(), &server);
 
-        // Use Custom endpoint with mock server URL
-        let endpoint = Endpoint::Custom(server.url());
+        let endpoint = Endpoint::ApiWebV1;
         let result: Result<TestResponse, NHLApiError> =
             http_client.get_json(endpoint, "test/resource", None).await;
 
@@ -582,7 +565,7 @@ mod tests {
 
         let mut server = mockito::Server::new_async().await;
         let _mock = server
-            .mock("GET", "/search")
+            .mock("GET", "/v1/search")
             .match_query(mockito::Matcher::AllOf(vec![
                 mockito::Matcher::UrlEncoded("q".into(), "test".into()),
                 mockito::Matcher::UrlEncoded("limit".into(), "10".into()),
@@ -593,14 +576,13 @@ mod tests {
             .create_async()
             .await;
 
-        let config = ClientConfig::default();
-        let http_client = HttpClient::new(config).unwrap();
+        let http_client = mock_client(ClientConfig::default(), &server);
 
         let mut params = HashMap::new();
         params.insert("q".to_string(), "test".to_string());
         params.insert("limit".to_string(), "10".to_string());
 
-        let endpoint = Endpoint::Custom(server.url());
+        let endpoint = Endpoint::ApiWebV1;
         let result: Result<TestResponse, NHLApiError> =
             http_client.get_json(endpoint, "search", Some(params)).await;
 
@@ -617,19 +599,18 @@ mod tests {
 
         let mut server = mockito::Server::new_async().await;
         let _mock = server
-            .mock("GET", "/search")
+            .mock("GET", "/v1/search")
             .match_query(mockito::Matcher::UrlEncoded("q".into(), "test".into()))
             .with_status(404)
             .create_async()
             .await;
 
-        let config = ClientConfig::default();
-        let http_client = HttpClient::new(config).unwrap();
+        let http_client = mock_client(ClientConfig::default(), &server);
 
         let mut params = HashMap::new();
         params.insert("q".to_string(), "test".to_string());
 
-        let endpoint = Endpoint::Custom(server.url());
+        let endpoint = Endpoint::ApiWebV1;
         let result: Result<TestResponse, NHLApiError> =
             http_client.get_json(endpoint, "search", Some(params)).await;
 
@@ -637,11 +618,10 @@ mod tests {
             NHLApiError::ResourceNotFound { message, .. } => {
                 assert!(
                     message.contains("q=test"),
-                    "expected message to include the query string, got: {}",
-                    message
+                    "expected message to include the query string, got: {message}"
                 );
             }
-            other => panic!("Expected ResourceNotFound error, got {:?}", other),
+            other => panic!("Expected ResourceNotFound error, got {other:?}"),
         }
     }
 
@@ -654,15 +634,14 @@ mod tests {
 
         let mut server = mockito::Server::new_async().await;
         let _mock = server
-            .mock("GET", "/missing")
+            .mock("GET", "/v1/missing")
             .with_status(404)
             .create_async()
             .await;
 
-        let config = ClientConfig::default();
-        let http_client = HttpClient::new(config).unwrap();
+        let http_client = mock_client(ClientConfig::default(), &server);
 
-        let endpoint = Endpoint::Custom(server.url());
+        let endpoint = Endpoint::ApiWebV1;
         let result: Result<TestResponse, NHLApiError> =
             http_client.get_json(endpoint, "missing", None).await;
 
@@ -677,7 +656,7 @@ mod tests {
                 // (including host), not just the relative resource path.
                 assert_eq!(
                     message,
-                    format!("Request to {}/missing failed", server.url())
+                    format!("Request to {}/v1/missing failed", server.url())
                 );
             }
             _ => panic!("Expected ResourceNotFound error"),
@@ -693,17 +672,16 @@ mod tests {
 
         let mut server = mockito::Server::new_async().await;
         let _mock = server
-            .mock("GET", "/missing-player")
+            .mock("GET", "/v1/missing-player")
             .with_status(404)
             .with_header("content-type", "application/json")
             .with_body(r#"{"error": "player not found", "code": "NOT_FOUND"}"#)
             .create_async()
             .await;
 
-        let config = ClientConfig::default();
-        let http_client = HttpClient::new(config).unwrap();
+        let http_client = mock_client(ClientConfig::default(), &server);
 
-        let endpoint = Endpoint::Custom(server.url());
+        let endpoint = Endpoint::ApiWebV1;
         let result: Result<TestResponse, NHLApiError> =
             http_client.get_json(endpoint, "missing-player", None).await;
 
@@ -711,11 +689,10 @@ mod tests {
             NHLApiError::ResourceNotFound { message, .. } => {
                 assert!(
                     message.contains(r#"{"error": "player not found", "code": "NOT_FOUND"}"#),
-                    "expected message to contain the response body snippet, got: {}",
-                    message
+                    "expected message to contain the response body snippet, got: {message}"
                 );
             }
-            other => panic!("Expected ResourceNotFound error, got {:?}", other),
+            other => panic!("Expected ResourceNotFound error, got {other:?}"),
         }
     }
 
@@ -732,30 +709,28 @@ mod tests {
 
         let mut server = mockito::Server::new_async().await;
         let _mock = server
-            .mock("GET", "/huge-error")
+            .mock("GET", "/v1/huge-error")
             .with_status(400)
             .with_body(&oversized_body)
             .create_async()
             .await;
 
-        let config = ClientConfig::default();
-        let http_client = HttpClient::new(config).unwrap();
+        let http_client = mock_client(ClientConfig::default(), &server);
 
-        let endpoint = Endpoint::Custom(server.url());
+        let endpoint = Endpoint::ApiWebV1;
         let result: Result<TestResponse, NHLApiError> =
             http_client.get_json(endpoint, "huge-error", None).await;
 
         match result.unwrap_err() {
             NHLApiError::BadRequest { message, .. } => {
-                let prefix = format!("Request to {}/huge-error failed: ", server.url());
+                let prefix = format!("Request to {}/v1/huge-error failed: ", server.url());
                 let snippet_len = message.len() - prefix.len();
                 assert_eq!(
                     snippet_len, MAX_ERROR_BODY_BYTES,
-                    "expected the body snippet to be truncated to the {}-byte cap",
-                    MAX_ERROR_BODY_BYTES
+                    "expected the body snippet to be truncated to the {MAX_ERROR_BODY_BYTES}-byte cap"
                 );
             }
-            other => panic!("Expected BadRequest error, got {:?}", other),
+            other => panic!("Expected BadRequest error, got {other:?}"),
         }
     }
 
@@ -771,17 +746,16 @@ mod tests {
 
         let mut server = mockito::Server::new_async().await;
         let _mock = server
-            .mock("GET", "/bad-json")
+            .mock("GET", "/v1/bad-json")
             .with_status(200)
             .with_header("content-type", "application/json")
             .with_body(r#"{"invalid": "structure", "missing": "required_fields"}"#)
             .create_async()
             .await;
 
-        let config = ClientConfig::default();
-        let http_client = HttpClient::new(config).unwrap();
+        let http_client = mock_client(ClientConfig::default(), &server);
 
-        let endpoint = Endpoint::Custom(server.url());
+        let endpoint = Endpoint::ApiWebV1;
         let result: Result<TestResponse, NHLApiError> =
             http_client.get_json(endpoint, "bad-json", None).await;
 
@@ -791,11 +765,10 @@ mod tests {
             NHLApiError::JsonError { url, .. } => {
                 assert!(
                     url.contains("bad-json"),
-                    "expected JSON error url to contain the request path, got: {}",
-                    url
+                    "expected JSON error url to contain the request path, got: {url}"
                 );
             }
-            other => panic!("Expected JsonError, got {:?}", other),
+            other => panic!("Expected JsonError, got {other:?}"),
         }
     }
 
@@ -808,15 +781,14 @@ mod tests {
 
         let mut server = mockito::Server::new_async().await;
         let _mock = server
-            .mock("GET", "/error")
+            .mock("GET", "/v1/error")
             .with_status(503)
             .create_async()
             .await;
 
-        let config = ClientConfig::default();
-        let http_client = HttpClient::new(config).unwrap();
+        let http_client = mock_client(ClientConfig::default(), &server);
 
-        let endpoint = Endpoint::Custom(server.url());
+        let endpoint = Endpoint::ApiWebV1;
         let result: Result<TestResponse, NHLApiError> =
             http_client.get_json(endpoint, "error", None).await;
 
@@ -838,15 +810,14 @@ mod tests {
 
         let mut server = mockito::Server::new_async().await;
         let _mock = server
-            .mock("GET", "/rate-limited")
+            .mock("GET", "/v1/rate-limited")
             .with_status(429)
             .create_async()
             .await;
 
-        let config = ClientConfig::default();
-        let http_client = HttpClient::new(config).unwrap();
+        let http_client = mock_client(ClientConfig::default(), &server);
 
-        let endpoint = Endpoint::Custom(server.url());
+        let endpoint = Endpoint::ApiWebV1;
         let result: Result<TestResponse, NHLApiError> =
             http_client.get_json(endpoint, "rate-limited", None).await;
 
@@ -868,15 +839,14 @@ mod tests {
 
         let mut server = mockito::Server::new_async().await;
         let _mock = server
-            .mock("GET", "/forbidden")
+            .mock("GET", "/v1/forbidden")
             .with_status(403)
             .create_async()
             .await;
 
-        let config = ClientConfig::default();
-        let http_client = HttpClient::new(config).unwrap();
+        let http_client = mock_client(ClientConfig::default(), &server);
 
-        let endpoint = Endpoint::Custom(server.url());
+        let endpoint = Endpoint::ApiWebV1;
         let result: Result<TestResponse, NHLApiError> =
             http_client.get_json(endpoint, "forbidden", None).await;
 
@@ -890,10 +860,10 @@ mod tests {
                 assert_eq!(status_code, 403);
                 assert_eq!(
                     message,
-                    format!("Request to {}/forbidden failed", server.url())
+                    format!("Request to {}/v1/forbidden failed", server.url())
                 );
             }
-            other => panic!("Expected Forbidden error, got {:?}", other),
+            other => panic!("Expected Forbidden error, got {other:?}"),
         }
     }
 
@@ -957,15 +927,15 @@ mod tests {
 
         let mut server = mockito::Server::new_async().await;
         let _mock = server
-            .mock("GET", "/ua")
+            .mock("GET", "/v1/ua")
             .match_header("user-agent", DEFAULT_USER_AGENT)
             .with_status(200)
             .with_body("{}")
             .create_async()
             .await;
 
-        let http_client = HttpClient::new(ClientConfig::default()).unwrap();
-        let endpoint = Endpoint::Custom(server.url());
+        let http_client = mock_client(ClientConfig::default(), &server);
+        let endpoint = Endpoint::ApiWebV1;
         let result: Result<TestResponse, NHLApiError> =
             http_client.get_json(endpoint, "ua", None).await;
 
@@ -983,16 +953,15 @@ mod tests {
 
         let mut server = mockito::Server::new_async().await;
         let _mock = server
-            .mock("GET", "/ua")
+            .mock("GET", "/v1/ua")
             .match_header("user-agent", CUSTOM_UA)
             .with_status(200)
             .with_body("{}")
             .create_async()
             .await;
 
-        let config = ClientConfig::default().with_user_agent(CUSTOM_UA);
-        let http_client = HttpClient::new(config).unwrap();
-        let endpoint = Endpoint::Custom(server.url());
+        let http_client = mock_client(ClientConfig::default().with_user_agent(CUSTOM_UA), &server);
+        let endpoint = Endpoint::ApiWebV1;
         let result: Result<TestResponse, NHLApiError> =
             http_client.get_json(endpoint, "ua", None).await;
 
@@ -1008,15 +977,15 @@ mod tests {
 
         let mut server = mockito::Server::new_async().await;
         let _mock = server
-            .mock("GET", "/accept")
+            .mock("GET", "/v1/accept")
             .match_header("accept", "application/json")
             .with_status(200)
             .with_body("{}")
             .create_async()
             .await;
 
-        let http_client = HttpClient::new(ClientConfig::default()).unwrap();
-        let endpoint = Endpoint::Custom(server.url());
+        let http_client = mock_client(ClientConfig::default(), &server);
+        let endpoint = Endpoint::ApiWebV1;
         let result: Result<TestResponse, NHLApiError> =
             http_client.get_json(endpoint, "accept", None).await;
 
@@ -1041,7 +1010,7 @@ mod tests {
 
         let mut server = mockito::Server::new_async().await;
         let _mock = server
-            .mock("GET", "/injected")
+            .mock("GET", "/v1/injected")
             .match_header(MARKER_HEADER, MARKER_VALUE)
             .with_status(200)
             .with_body("{}")
@@ -1055,9 +1024,8 @@ mod tests {
             .build()
             .unwrap();
 
-        let config = ClientConfig::default().with_http_client(injected);
-        let http_client = HttpClient::new(config).unwrap();
-        let endpoint = Endpoint::Custom(server.url());
+        let http_client = mock_client(ClientConfig::default().with_http_client(injected), &server);
+        let endpoint = Endpoint::ApiWebV1;
         let result: Result<TestResponse, NHLApiError> =
             http_client.get_json(endpoint, "injected", None).await;
 

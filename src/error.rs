@@ -85,19 +85,19 @@ impl NHLApiError {
     /// and [`NHLApiError::Other`].
     pub fn status_code(&self) -> Option<u16> {
         match self {
-            NHLApiError::ResourceNotFound { status_code, .. }
-            | NHLApiError::RateLimitExceeded { status_code, .. }
-            | NHLApiError::ServerError { status_code, .. }
-            | NHLApiError::BadRequest { status_code, .. }
-            | NHLApiError::Unauthorized { status_code, .. }
-            | NHLApiError::Forbidden { status_code, .. }
-            | NHLApiError::ApiError { status_code, .. } => Some(*status_code),
-            NHLApiError::RequestError(_)
-            | NHLApiError::JsonError { .. }
-            | NHLApiError::InvalidTeamAbbrev(_)
-            | NHLApiError::InvalidStatsQuery(_)
-            | NHLApiError::InvalidSeriesLetter(_)
-            | NHLApiError::Other(_) => None,
+            Self::ResourceNotFound { status_code, .. }
+            | Self::RateLimitExceeded { status_code, .. }
+            | Self::ServerError { status_code, .. }
+            | Self::BadRequest { status_code, .. }
+            | Self::Unauthorized { status_code, .. }
+            | Self::Forbidden { status_code, .. }
+            | Self::ApiError { status_code, .. } => Some(*status_code),
+            Self::RequestError(_)
+            | Self::JsonError { .. }
+            | Self::InvalidTeamAbbrev(_)
+            | Self::InvalidStatsQuery(_)
+            | Self::InvalidSeriesLetter(_)
+            | Self::Other(_) => None,
         }
     }
 }

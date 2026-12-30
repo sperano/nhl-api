@@ -59,7 +59,7 @@ pub struct GameStory {
 }
 
 /// Team information in game story
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct StoryTeam {
     pub id: TeamId,
     pub name: LocalizedString,

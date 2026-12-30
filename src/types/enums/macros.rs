@@ -6,26 +6,18 @@
 //! the canonical strings so the wire format is stable regardless of the Rust
 //! variant names.
 //!
-//! This is the Rust-idiomatic replacement for the Go project's build-time
-//! `internal/enumgen` codegen (a declarative macro rather than a generator, so
-//! there is no CI drift guard to maintain).
+//! # Design notes
 //!
-//! # Design decisions (2.2 must follow these)
-//!
-//! - **`code()` and `name()` are always generated.** Go treated the display name
-//!   as optional; in Rust both accessors are zero-cost and every NHL enum has a
+//! - **`code()` and `name()` are always generated.** Every NHL enum has a
 //!   canonical code and a human name, so a mandatory `name = "..."` per variant
 //!   keeps the generated `name()` match exhaustive with a single macro arm.
-//! - **`Display` picks one of the three Go modes** via the `display = ...` key:
-//!   `code` (raw canonical string, e.g. `PeriodType` → `"REG"`), `name`, or
-//!   `display_name`. `name` and `display_name` both render `name()`; Go's only
-//!   difference between them was whether a separate `Name()` method existed, and
-//!   in Rust `name()` is always present, so the two keywords are aliases kept for
-//!   documentation intent.
+//! - **The `display = ...` key picks what `Display` renders:** `code` (the
+//!   canonical string, e.g. `PeriodType` → `"REG"`), or `name` / `display_name`,
+//!   which are aliases and both render `name()`.
 //! - **`FromStr` matches the canonical string plus any declared aliases** and is
 //!   the single validation entry point. serde `Deserialize` delegates to it, so
-//!   aliases work identically on the wire. There is deliberately no `is_valid` —
-//!   parsing *is* the validation (plan deviation #7: strict parsing stays).
+//!   aliases work identically on the wire. There is deliberately no `is_valid`:
+//!   parsing *is* the validation.
 //! - **Unknown values return the shared [`UnknownEnumValue`] error** from
 //!   `FromStr`. serde cannot carry a typed error, so `Deserialize` surfaces it via
 //!   [`serde::de::Error::custom`]; the type name and offending value are preserved
@@ -146,8 +138,28 @@ macro_rules! nhl_string_enum {
             where
                 D: ::serde::Deserializer<'de>,
             {
-                let s = <::std::string::String as ::serde::Deserialize>::deserialize(deserializer)?;
-                <Self as ::std::str::FromStr>::from_str(&s).map_err(::serde::de::Error::custom)
+                // Parses the borrowed string: no `String` is allocated per value.
+                struct EnumVisitor;
+
+                impl ::serde::de::Visitor<'_> for EnumVisitor {
+                    type Value = $name;
+
+                    fn expecting(
+                        &self,
+                        f: &mut ::std::fmt::Formatter<'_>,
+                    ) -> ::std::fmt::Result {
+                        f.write_str("a string")
+                    }
+
+                    fn visit_str<E>(self, value: &str) -> ::core::result::Result<$name, E>
+                    where
+                        E: ::serde::de::Error,
+                    {
+                        <$name as ::std::str::FromStr>::from_str(value).map_err(E::custom)
+                    }
+                }
+
+                deserializer.deserialize_str(EnumVisitor)
             }
         }
     };
@@ -263,6 +275,36 @@ mod tests {
         assert!(
             message.contains("XYZ"),
             "message missing offending value: {message}"
+        );
+    }
+
+    #[test]
+    fn test_macro_deserialize_from_value_and_str() {
+        let from_value: TestDecision = serde_json::from_value(serde_json::json!("OTL")).unwrap();
+        let from_str: TestDecision = serde_json::from_str(r#""OTL""#).unwrap();
+        // An escaped string cannot be borrowed from the input.
+        let from_escaped: TestDecision = serde_json::from_str(r#""\u004fTL""#).unwrap();
+
+        assert_eq!(from_value, TestDecision::OvertimeLoss);
+        assert_eq!(from_str, TestDecision::OvertimeLoss);
+        assert_eq!(from_escaped, TestDecision::OvertimeLoss);
+    }
+
+    #[test]
+    fn test_macro_deserialize_error_message_is_exact() {
+        let from_value =
+            serde_json::from_value::<TestDecision>(serde_json::json!("XYZ")).unwrap_err();
+        let from_str = serde_json::from_str::<TestDecision>(r#""XYZ""#).unwrap_err();
+        let not_a_string = serde_json::from_str::<TestDecision>("1").unwrap_err();
+
+        assert_eq!(from_value.to_string(), r#"invalid test decision: "XYZ""#);
+        assert_eq!(
+            from_str.to_string(),
+            r#"invalid test decision: "XYZ" at line 1 column 5"#
+        );
+        assert_eq!(
+            not_a_string.to_string(),
+            "invalid type: integer `1`, expected a string at line 1 column 1"
         );
     }
 

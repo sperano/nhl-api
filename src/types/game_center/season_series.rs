@@ -11,7 +11,7 @@ use super::super::game_type::GameType;
 use super::GameOutcome;
 
 /// Season series matchup
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct SeasonSeriesMatchup {
     #[serde(rename = "seasonSeries")]
     pub season_series: Vec<SeriesGame>,
@@ -22,7 +22,7 @@ pub struct SeasonSeriesMatchup {
 }
 
 /// Individual game in the season series
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct SeriesGame {
     pub id: GameId,
     pub season: Season,
@@ -54,7 +54,7 @@ pub struct SeriesGame {
 }
 
 /// Team information in season series
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct SeriesTeam {
     pub id: TeamId,
     pub abbrev: String,
@@ -65,7 +65,7 @@ pub struct SeriesTeam {
 }
 
 /// Season series win counts
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 pub struct SeriesWins {
     #[serde(rename = "awayTeamWins")]
     pub away_team_wins: i32,
@@ -74,7 +74,7 @@ pub struct SeriesWins {
 }
 
 /// Game information including officials and scratches
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct SeriesGameInfo {
     #[serde(default)]
     pub referees: Vec<GameOfficial>,
@@ -91,7 +91,7 @@ pub struct SeriesGameInfo {
 /// The right-rail endpoint describes each official as an object with a
 /// localized `fullName` and a `sweaterNumber`, not as a bare localized
 /// string.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct GameOfficial {
     #[serde(rename = "fullName")]
     pub full_name: LocalizedString,
@@ -102,7 +102,7 @@ pub struct GameOfficial {
 }
 
 /// Team-specific game information
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct TeamGameInfo {
     #[serde(rename = "headCoach")]
     pub head_coach: LocalizedString,
@@ -111,7 +111,7 @@ pub struct TeamGameInfo {
 }
 
 /// Scratched player information
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct ScratchedPlayer {
     pub id: PlayerId,
     #[serde(rename = "firstName")]

@@ -6,8 +6,9 @@ rust-version = "1.82"
 description = "An NHL stats and scores API client"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/sperano/nhl-api"
-homepage = "https://github.com/sperano/nhl-api"
 documentation = "https://docs.rs/nhl-api"
+keywords = ["nhl", "hockey", "api", "sports", "stats"]
+categories = ["api-bindings", "web-programming::http-client"]
 
 [features]
 # Test fixture constructors (`nhl_api::fixtures`) for downstream consumers'
@@ -16,7 +17,7 @@ fixtures = []
 
 [dependencies]
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
-thiserror = "1.0"
+thiserror = "2"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 chrono = "0.4.42"

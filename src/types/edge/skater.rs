@@ -74,7 +74,7 @@ pub struct EdgeSogAreaDetail {
 }
 
 /// Zone-time percentages and percentiles, embedded in [`EdgeSkaterDetail`].
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct EdgeSkaterZoneTimeSummary {
     pub offensive_zone_pctg: f64,

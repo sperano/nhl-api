@@ -8,7 +8,7 @@ use crate::types::player::PlayerGameLog;
 /// and an overtime loss).
 const GOALIE_FIXTURE: &str = include_str!("../../tests/fixtures/player_game_log_goalie.json");
 
-/// Connor McDavid, 2023-24 regular season (live API response, trimmed to two
+/// A skater, 2023-24 regular season (live API response, trimmed to two
 /// entries).
 const SKATER_FIXTURE: &str = include_str!("../../tests/fixtures/player_game_log_skater.json");
 

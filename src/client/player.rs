@@ -12,6 +12,11 @@ impl Client {
     ///
     /// # Arguments
     /// * `player_id` - NHL player ID (7-digit integer)
+    ///
+    /// # Errors
+    /// Returns [`NHLApiError::RequestError`] on a transport failure, [`NHLApiError::JsonError`]
+    /// if the body does not deserialize, and the matching status variant for a non-2xx
+    /// response (e.g. [`NHLApiError::ResourceNotFound`] for a 404).
     pub async fn player_landing(
         &self,
         player_id: impl Into<PlayerId>,
@@ -20,7 +25,7 @@ impl Client {
         self.client
             .get_json(
                 Endpoint::ApiWebV1,
-                &format!("player/{}/landing", player_id),
+                &format!("player/{player_id}/landing"),
                 None,
             )
             .await
@@ -31,7 +36,12 @@ impl Client {
     /// # Arguments
     /// * `player_id` - NHL player ID
     /// * `season` - The season to fetch, e.g. `Season::new(2023)` for 2023-24
-    /// * `game_type` - Game type (RegularSeason, Playoffs, etc.)
+    /// * `game_type` - Game type (`RegularSeason`, Playoffs, etc.)
+    ///
+    /// # Errors
+    /// Returns [`NHLApiError::RequestError`] on a transport failure, [`NHLApiError::JsonError`]
+    /// if the body does not deserialize, and the matching status variant for a non-2xx
+    /// response (e.g. [`NHLApiError::ResourceNotFound`] for a 404).
     pub async fn player_game_log(
         &self,
         player_id: impl Into<PlayerId>,
@@ -63,21 +73,13 @@ impl Client {
     /// * `query` - Search query (player name or partial name)
     /// * `limit` - Maximum number of results to return (defaults to
     ///   `DEFAULT_SEARCH_LIMIT` when `None`)
+    ///
+    /// # Errors
+    /// Returns [`NHLApiError::RequestError`] on a transport failure, [`NHLApiError::JsonError`]
+    /// if the body does not deserialize, and the matching status variant for a non-2xx
+    /// response (e.g. [`NHLApiError::ResourceNotFound`] for a 404).
     pub async fn search_player(
         &self,
-        query: &str,
-        limit: Option<i32>,
-    ) -> Result<Vec<PlayerSearchResult>, NHLApiError> {
-        self.search_player_at(Endpoint::SearchV1, query, limit)
-            .await
-    }
-
-    /// Endpoint-parameterized core of [`Self::search_player`], split out so the
-    /// query-building (notably the `DEFAULT_SEARCH_LIMIT` fallback) can be
-    /// exercised against a mock server.
-    pub(super) async fn search_player_at(
-        &self,
-        endpoint: Endpoint,
         query: &str,
         limit: Option<i32>,
     ) -> Result<Vec<PlayerSearchResult>, NHLApiError> {
@@ -90,7 +92,7 @@ impl Client {
         );
 
         self.client
-            .get_json(endpoint, "search/player", Some(params))
+            .get_json(Endpoint::SearchV1, "search/player", Some(params))
             .await
     }
 }

@@ -11,7 +11,7 @@ use serde::{Deserialize, Deserializer, Serialize};
 use crate::date::Season;
 
 /// One page of a `stats/rest` list: the rows plus how many rows match in all.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct StatsPage<T> {
     /// The rows of this page.
     pub data: Vec<T>,
@@ -21,7 +21,7 @@ pub struct StatsPage<T> {
 
 /// Reads a flag the API sends as `0`/`1`; JSON booleans are accepted too so
 /// a serialized value reads back. Any other number is an error.
-pub(crate) fn int_flag<'de, D: Deserializer<'de>>(deserializer: D) -> Result<bool, D::Error> {
+pub fn int_flag<'de, D: Deserializer<'de>>(deserializer: D) -> Result<bool, D::Error> {
     struct FlagVisitor;
 
     impl Visitor<'_> for FlagVisitor {
@@ -56,7 +56,7 @@ pub(crate) fn int_flag<'de, D: Deserializer<'de>>(deserializer: D) -> Result<boo
 }
 
 /// A statistic definition from `glossary()`.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GlossaryEntry {
     pub id: i64,
@@ -77,7 +77,7 @@ impl fmt::Display for GlossaryEntry {
 
 /// A country from `countries()`. `has_player_stats` and `is_active` are
 /// `0`/`1` in the response.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Country {
     /// The three-letter code, e.g. `"SWE"`.
@@ -106,7 +106,7 @@ impl fmt::Display for Country {
 /// flags and `nhl_stanley_cup_owner`/`olympics_participation` are `0`/`1` in
 /// the response. `preseason_startdate` is `None` for seasons before the
 /// API recorded preseasons.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SeasonRules {
     pub id: Season,
@@ -162,7 +162,7 @@ impl fmt::Display for SeasonRules {
 }
 
 /// How many rounds one year's entry draft had, from `draft_rounds()`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DraftRounds {
     pub id: i64,

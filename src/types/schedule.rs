@@ -9,7 +9,7 @@ use super::game_state::GameState;
 use super::game_type::GameType;
 
 /// Schedule game information
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct ScheduleGame {
     pub id: GameId,
     #[serde(rename = "gameType")]
@@ -49,7 +49,7 @@ impl fmt::Display for ScheduleGame {
 }
 
 /// Team information in schedule
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct ScheduleTeam {
     pub id: TeamId,
     pub abbrev: String,
@@ -61,7 +61,7 @@ pub struct ScheduleTeam {
 }
 
 /// Daily schedule response
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct DailySchedule {
     #[serde(rename = "nextStartDate")]
     pub next_start_date: Option<String>,
@@ -75,7 +75,7 @@ pub struct DailySchedule {
 }
 
 /// Weekly schedule response
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct WeeklyScheduleResponse {
     /// `None` for the newest week on record.
     #[serde(
@@ -96,20 +96,20 @@ pub struct WeeklyScheduleResponse {
 }
 
 /// A day of games
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct GameDay {
     pub date: String,
     pub games: Vec<ScheduleGame>,
 }
 
 /// Team schedule response (monthly/weekly)
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct TeamScheduleResponse {
     pub games: Vec<ScheduleGame>,
 }
 
 /// Game scores for a day
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct DailyScores {
     #[serde(rename = "prevDate")]
     pub prev_date: String,
@@ -122,7 +122,7 @@ pub struct DailyScores {
 }
 
 /// Individual game score
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct GameScore {
     pub id: GameId,
     #[serde(rename = "gameType")]
@@ -143,10 +143,7 @@ impl fmt::Display for GameScore {
         use std::borrow::Cow;
 
         let format_score = |score: Option<i32>| -> Cow<'static, str> {
-            match score {
-                Some(s) => Cow::Owned(s.to_string()),
-                None => Cow::Borrowed("-"),
-            }
+            score.map_or(Cow::Borrowed("-"), |s| Cow::Owned(s.to_string()))
         };
 
         write!(

@@ -59,6 +59,11 @@ impl ReportKind {
 
 impl Client {
     /// Gets the glossary of statistic definitions.
+    ///
+    /// # Errors
+    /// Returns [`NHLApiError::RequestError`] on a transport failure, [`NHLApiError::JsonError`]
+    /// if the body does not deserialize, and the matching status variant for a non-2xx
+    /// response (e.g. [`NHLApiError::ResourceNotFound`] for a 404).
     pub async fn glossary(&self) -> Result<Vec<GlossaryEntry>, NHLApiError> {
         self.stats_list("en/glossary").await
     }
@@ -68,6 +73,11 @@ impl Client {
     /// valid report names for [`skater_report`](Self::skater_report),
     /// [`goalie_report`](Self::goalie_report) and
     /// [`team_report`](Self::team_report).
+    ///
+    /// # Errors
+    /// Returns [`NHLApiError::RequestError`] on a transport failure, [`NHLApiError::JsonError`]
+    /// if the body does not deserialize, and the matching status variant for a non-2xx
+    /// response (e.g. [`NHLApiError::ResourceNotFound`] for a 404).
     pub async fn stats_config(&self) -> Result<StatsConfig, NHLApiError> {
         self.client
             .get_json(Endpoint::ApiStats, "en/config", None)
@@ -75,16 +85,31 @@ impl Client {
     }
 
     /// Gets every country players have been born in or represented.
+    ///
+    /// # Errors
+    /// Returns [`NHLApiError::RequestError`] on a transport failure, [`NHLApiError::JsonError`]
+    /// if the body does not deserialize, and the matching status variant for a non-2xx
+    /// response (e.g. [`NHLApiError::ResourceNotFound`] for a 404).
     pub async fn countries(&self) -> Result<Vec<Country>, NHLApiError> {
         self.stats_list("en/country").await
     }
 
     /// Gets the rules and calendar of every season since 1917-18.
+    ///
+    /// # Errors
+    /// Returns [`NHLApiError::RequestError`] on a transport failure, [`NHLApiError::JsonError`]
+    /// if the body does not deserialize, and the matching status variant for a non-2xx
+    /// response (e.g. [`NHLApiError::ResourceNotFound`] for a 404).
     pub async fn season_rules(&self) -> Result<Vec<SeasonRules>, NHLApiError> {
         self.stats_list("en/season").await
     }
 
     /// Gets the number of rounds of every entry draft.
+    ///
+    /// # Errors
+    /// Returns [`NHLApiError::RequestError`] on a transport failure, [`NHLApiError::JsonError`]
+    /// if the body does not deserialize, and the matching status variant for a non-2xx
+    /// response (e.g. [`NHLApiError::ResourceNotFound`] for a 404).
     pub async fn draft_rounds(&self) -> Result<Vec<DraftRounds>, NHLApiError> {
         self.stats_list("en/draft").await
     }
@@ -98,6 +123,13 @@ impl Client {
     ///
     /// The report name and the query are validated first; an invalid one
     /// returns [`NHLApiError::InvalidStatsQuery`] without a request.
+    ///
+    /// # Errors
+    /// Returns [`NHLApiError::InvalidStatsQuery`] for an invalid report name or query,
+    /// without sending a request. Otherwise returns
+    /// [`NHLApiError::RequestError`] on a transport failure, [`NHLApiError::JsonError`]
+    /// if the body does not deserialize, and the matching status variant for a non-2xx
+    /// response (e.g. [`NHLApiError::ResourceNotFound`] for a 404).
     pub async fn skater_report<T: DeserializeOwned>(
         &self,
         report: &str,
@@ -109,6 +141,13 @@ impl Client {
     /// Gets a goalie report page, deserializing each row as `T`; see
     /// [`skater_report`](Self::skater_report). Report names are in
     /// `goalie_report_data` of [`stats_config`](Self::stats_config).
+    ///
+    /// # Errors
+    /// Returns [`NHLApiError::InvalidStatsQuery`] for an invalid report name or query,
+    /// without sending a request. Otherwise returns
+    /// [`NHLApiError::RequestError`] on a transport failure, [`NHLApiError::JsonError`]
+    /// if the body does not deserialize, and the matching status variant for a non-2xx
+    /// response (e.g. [`NHLApiError::ResourceNotFound`] for a 404).
     pub async fn goalie_report<T: DeserializeOwned>(
         &self,
         report: &str,
@@ -120,6 +159,13 @@ impl Client {
     /// Gets a team report page, deserializing each row as `T`; see
     /// [`skater_report`](Self::skater_report). Report names are in
     /// `team_report_data` of [`stats_config`](Self::stats_config).
+    ///
+    /// # Errors
+    /// Returns [`NHLApiError::InvalidStatsQuery`] for an invalid report name or query,
+    /// without sending a request. Otherwise returns
+    /// [`NHLApiError::RequestError`] on a transport failure, [`NHLApiError::JsonError`]
+    /// if the body does not deserialize, and the matching status variant for a non-2xx
+    /// response (e.g. [`NHLApiError::ResourceNotFound`] for a 404).
     pub async fn team_report<T: DeserializeOwned>(
         &self,
         report: &str,
@@ -151,6 +197,13 @@ impl Client {
     /// # Ok(())
     /// # }
     /// ```
+    ///
+    /// # Errors
+    /// Returns [`NHLApiError::InvalidStatsQuery`] for an invalid query, without sending
+    /// a request. Otherwise returns
+    /// [`NHLApiError::RequestError`] on a transport failure, [`NHLApiError::JsonError`]
+    /// if the body does not deserialize, and the matching status variant for a non-2xx
+    /// response (e.g. [`NHLApiError::ResourceNotFound`] for a 404).
     pub async fn skater_summary(
         &self,
         query: &StatsQuery,
@@ -181,6 +234,13 @@ impl Client {
     /// # Ok(())
     /// # }
     /// ```
+    ///
+    /// # Errors
+    /// Returns [`NHLApiError::InvalidStatsQuery`] for an invalid query, without sending
+    /// a request. Otherwise returns
+    /// [`NHLApiError::RequestError`] on a transport failure, [`NHLApiError::JsonError`]
+    /// if the body does not deserialize, and the matching status variant for a non-2xx
+    /// response (e.g. [`NHLApiError::ResourceNotFound`] for a 404).
     pub async fn goalie_summary(
         &self,
         query: &StatsQuery,
@@ -212,6 +272,13 @@ impl Client {
     /// # Ok(())
     /// # }
     /// ```
+    ///
+    /// # Errors
+    /// Returns [`NHLApiError::InvalidStatsQuery`] for an invalid query, without sending
+    /// a request. Otherwise returns
+    /// [`NHLApiError::RequestError`] on a transport failure, [`NHLApiError::JsonError`]
+    /// if the body does not deserialize, and the matching status variant for a non-2xx
+    /// response (e.g. [`NHLApiError::ResourceNotFound`] for a 404).
     pub async fn team_summary(
         &self,
         query: &StatsQuery,

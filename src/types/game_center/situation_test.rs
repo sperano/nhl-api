@@ -88,5 +88,5 @@ fn test_game_situation_three_on_three_with_pulled_goalie() {
 #[test]
 fn test_game_situation_display() {
     let situation = GameSituation::from_code("1551").unwrap();
-    assert_eq!(format!("{}", situation), "5v5");
+    assert_eq!(format!("{situation}"), "5v5");
 }

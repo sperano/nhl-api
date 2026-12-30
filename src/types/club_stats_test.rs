@@ -375,13 +375,13 @@ fn test_season_game_types_season_deserializes_from_string_form() {
 #[test]
 fn test_season_game_types_display() {
     let season = season_game_types(2024, vec![GameType::RegularSeason, GameType::Playoffs]);
-    assert_eq!(format!("{}", season), "20242025: Regular Season, Playoffs");
+    assert_eq!(format!("{season}"), "20242025: Regular Season, Playoffs");
 }
 
 #[test]
 fn test_season_game_types_display_regular_only() {
     let season = season_game_types(2023, vec![GameType::RegularSeason]);
-    assert_eq!(format!("{}", season), "20232024: Regular Season");
+    assert_eq!(format!("{season}"), "20232024: Regular Season");
 }
 
 #[test]
@@ -433,7 +433,7 @@ fn test_season_game_types_display_with_all_star() {
         ],
     );
     assert_eq!(
-        format!("{}", season),
+        format!("{season}"),
         "20242025: Regular Season, Playoffs, All-Star"
     );
 }
@@ -441,13 +441,13 @@ fn test_season_game_types_display_with_all_star() {
 #[test]
 fn test_season_game_types_display_preseason() {
     let season = season_game_types(2024, vec![GameType::Preseason]);
-    assert_eq!(format!("{}", season), "20242025: Preseason");
+    assert_eq!(format!("{season}"), "20242025: Preseason");
 }
 
 #[test]
 fn test_season_game_types_display_all_star() {
     let season = season_game_types(2023, vec![GameType::AllStar]);
-    assert_eq!(format!("{}", season), "20232024: All-Star");
+    assert_eq!(format!("{season}"), "20232024: All-Star");
 }
 
 #[test]
@@ -462,7 +462,7 @@ fn test_season_game_types_display_mixed_order() {
         ],
     );
     assert_eq!(
-        format!("{}", season),
+        format!("{season}"),
         "20242025: Preseason, Regular Season, All-Star, Playoffs"
     );
 }
@@ -524,7 +524,7 @@ fn test_season_game_types_clone() {
 #[test]
 fn test_season_game_types_debug() {
     let season = season_game_types(2024, vec![GameType::RegularSeason]);
-    let debug_str = format!("{:?}", season);
+    let debug_str = format!("{season:?}");
     assert!(debug_str.contains("SeasonGameTypes"));
     assert!(debug_str.contains("2024"));
     assert!(debug_str.contains("2025"));
@@ -623,7 +623,7 @@ fn test_season_game_types_unknown_game_type() {
 #[test]
 fn test_season_game_types_display_empty() {
     let season = season_game_types(2024, vec![]);
-    assert_eq!(format!("{}", season), "20242025: ");
+    assert_eq!(format!("{season}"), "20242025: ");
 }
 
 #[test]

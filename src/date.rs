@@ -46,7 +46,7 @@ pub enum SeasonError {
 }
 
 /// A date wrapper for NHL API calls that can be "now" or a specific date
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum GameDate {
     /// Use the current date
     #[default]
@@ -56,27 +56,24 @@ pub enum GameDate {
 }
 
 impl GameDate {
-    /// Create a GameDate from today's date (UTC).
+    /// Create a `GameDate` from today's date (UTC).
     pub fn today() -> Self {
         Self::Date(chrono::Utc::now().date_naive())
     }
 
-    /// Create a GameDate from a specific date
+    /// Create a `GameDate` from a specific date
     pub fn from_date(date: NaiveDate) -> Self {
         Self::Date(date)
     }
 
-    /// Create a GameDate from year, month, day
+    /// Create a `GameDate` from year, month, day
     pub fn from_ymd(year: i32, month: u32, day: u32) -> Option<Self> {
         NaiveDate::from_ymd_opt(year, month, day).map(Self::Date)
     }
 
     /// Convert to API string format (YYYY-MM-DD or "now")
     pub fn to_api_string(&self) -> String {
-        match self {
-            Self::Now => "now".to_string(),
-            Self::Date(date) => date.format("%Y-%m-%d").to_string(),
-        }
+        self.to_string()
     }
 
     /// Convert to the API's month format (`YYYY-MM` or "now").
@@ -96,6 +93,7 @@ impl GameDate {
     }
 
     /// Add or subtract days from the date
+    #[must_use]
     pub fn add_days(&self, days: i64) -> Self {
         Self::Date(self.as_date() + chrono::Duration::days(days))
     }
@@ -121,7 +119,10 @@ impl From<NaiveDate> for GameDate {
 
 impl fmt::Display for GameDate {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}", self.to_api_string())
+        match self {
+            Self::Now => f.write_str("now"),
+            Self::Date(date) => write!(f, "{}", date.format("%Y-%m-%d")),
+        }
     }
 }
 
@@ -174,6 +175,10 @@ impl Season {
     /// given. Any other range returns [`SeasonError::InvalidYears`]; a year
     /// outside `1000..=9999` returns [`SeasonError::YearOutOfRange`], since its
     /// season would have no `YYYYYYYY` id.
+    ///
+    /// # Errors
+    /// Returns [`SeasonError::YearOutOfRange`] or [`SeasonError::InvalidYears`], as
+    /// described above.
     pub fn from_years(start_year: u16, end_year: u16) -> Result<Self, SeasonError> {
         let year_range = MIN_SEASON_YEAR..=MAX_SEASON_YEAR;
         if !year_range.contains(&start_year) || !year_range.contains(&end_year) {
@@ -207,7 +212,7 @@ impl Season {
 
     /// Get the season id as an integer in `YYYYYYYY` form (e.g. `20232024`).
     pub fn id(&self) -> i32 {
-        self.start_year as i32 * SEASON_YEAR_DIVISOR as i32 + self.end_year as i32
+        i32::from(self.start_year) * SEASON_YEAR_DIVISOR as i32 + i32::from(self.end_year)
     }
 
     /// Convert to API string format (`YYYYYYYY`, e.g. `"20232024"`).
@@ -228,6 +233,10 @@ impl Season {
     /// Parse a season from either `"YYYYYYYY"` (e.g. `"20232024"`) or
     /// `"YYYY-YYYY"` (e.g. `"2023-2024"`) form. Single-year seasons such as
     /// `"20042004"` are accepted. Each year must be exactly four ASCII digits.
+    ///
+    /// # Errors
+    /// Returns [`SeasonError::InvalidFormat`] for text in neither form, and otherwise
+    /// the errors of [`Season::from_years`].
     pub fn parse(s: &str) -> Result<Self, SeasonError> {
         let (start, end) = match s.split_once('-') {
             Some(halves) => halves,
@@ -307,7 +316,7 @@ impl TryFrom<i32> for Season {
 
     /// Create a Season from an i32 season id (e.g. `20232024`).
     fn try_from(season_id: i32) -> Result<Self, Self::Error> {
-        Self::try_from(season_id as i64)
+        Self::try_from(i64::from(season_id))
     }
 }
 
@@ -326,7 +335,7 @@ impl From<Season> for i32 {
 
 impl From<Season> for i64 {
     fn from(season: Season) -> Self {
-        season.id() as i64
+        Self::from(season.id())
     }
 }
 
@@ -374,10 +383,10 @@ impl<'de> serde::Deserialize<'de> for Season {
             where
                 E: serde::de::Error,
             {
-                match i64::try_from(value) {
-                    Ok(v) => Season::try_from(v).map_err(E::custom),
-                    Err(_) => Err(E::custom(format!("invalid season integer: {value}"))),
-                }
+                i64::try_from(value).map_or_else(
+                    |_| Err(E::custom(format!("invalid season integer: {value}"))),
+                    |v| Season::try_from(v).map_err(E::custom),
+                )
             }
 
             fn visit_str<E>(self, value: &str) -> Result<Season, E>
@@ -491,7 +500,7 @@ mod tests {
         assert_eq!(season.start_year(), 2004);
         assert_eq!(season.end_year(), 2004);
         assert_eq!(season.to_api_string(), "20042004");
-        assert_eq!(format!("{}", season), "2004-2004");
+        assert_eq!(format!("{season}"), "2004-2004");
 
         let parsed = Season::from_str("20042004").unwrap();
         assert_eq!(parsed, season);
@@ -510,7 +519,7 @@ mod tests {
         assert_eq!(covid.end_year(), 2021);
         assert_eq!(covid, Season::new(2020));
         assert_eq!(covid.to_api_string(), "20202021");
-        assert_eq!(format!("{}", covid), "2020-2021");
+        assert_eq!(format!("{covid}"), "2020-2021");
         assert_eq!(covid.short_label(), "2020-21");
         assert_eq!(covid.id(), 20202021);
     }
@@ -533,7 +542,7 @@ mod tests {
     #[test]
     fn test_season_display_vs_api_string() {
         let season = Season::new(2023);
-        assert_eq!(format!("{}", season), "2023-2024");
+        assert_eq!(format!("{season}"), "2023-2024");
         assert_eq!(season.to_api_string(), "20232024");
     }
 
@@ -568,11 +577,11 @@ mod tests {
     #[test]
     fn test_game_date_display() {
         let now = GameDate::Now;
-        assert_eq!(format!("{}", now), "now");
+        assert_eq!(format!("{now}"), "now");
 
         // Use different month and day values to verify correct ordering (YYYY-MM-DD)
         let date = GameDate::from_ymd(2024, 3, 15).unwrap();
-        assert_eq!(format!("{}", date), "2024-03-15");
+        assert_eq!(format!("{date}"), "2024-03-15");
     }
 
     #[test]
@@ -625,10 +634,10 @@ mod tests {
     #[test]
     fn test_season_display() {
         let season = Season::new(2023);
-        assert_eq!(format!("{}", season), "2023-2024");
+        assert_eq!(format!("{season}"), "2023-2024");
 
         let season2 = Season::new(2019);
-        assert_eq!(format!("{}", season2), "2019-2020");
+        assert_eq!(format!("{season2}"), "2019-2020");
     }
 
     #[test]
@@ -743,7 +752,7 @@ mod tests {
         // Verify the format is a date string
         let future_str = future.to_api_string();
         assert_ne!(future_str, "now");
-        assert!(future_str.contains("-")); // Should be YYYY-MM-DD format
+        assert!(future_str.contains('-')); // Should be YYYY-MM-DD format
     }
 
     #[test]
@@ -947,32 +956,32 @@ mod tests {
     #[test]
     fn test_game_date_clone() {
         let date = GameDate::from_ymd(2024, 10, 19).unwrap();
-        let cloned = date.clone();
+        let cloned = date;
 
         assert_eq!(date, cloned);
         assert_eq!(date.to_api_string(), cloned.to_api_string());
 
         let now = GameDate::Now;
-        let now_cloned = now.clone();
+        let now_cloned = now;
         assert_eq!(now, now_cloned);
     }
 
     #[test]
     fn test_game_date_debug() {
         let date = GameDate::from_ymd(2024, 10, 19).unwrap();
-        let debug_str = format!("{:?}", date);
+        let debug_str = format!("{date:?}");
         assert!(debug_str.contains("Date"));
         assert!(debug_str.contains("2024"));
 
         let now = GameDate::Now;
-        let debug_str = format!("{:?}", now);
+        let debug_str = format!("{now:?}");
         assert_eq!(debug_str, "Now");
     }
 
     #[test]
     fn test_season_debug() {
         let season = Season::new(2023);
-        let debug_str = format!("{:?}", season);
+        let debug_str = format!("{season:?}");
         assert!(debug_str.contains("Season"));
         assert!(debug_str.contains("2023"));
     }

@@ -7,33 +7,51 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "kebab-case")]
 #[non_exhaustive]
 pub enum PlayEventType {
+    /// Start of the game (`game-start`).
     #[serde(rename = "game-start")]
     GameStart,
+    /// Start of a period.
     #[serde(rename = "period-start")]
     PeriodStart,
+    /// End of a period.
     #[serde(rename = "period-end")]
     PeriodEnd,
+    /// End of the game.
     #[serde(rename = "game-end")]
     GameEnd,
+    /// A faceoff.
     Faceoff,
+    /// A hit.
     Hit,
+    /// A giveaway.
     Giveaway,
+    /// A takeaway.
     Takeaway,
+    /// A shot on goal.
     #[serde(rename = "shot-on-goal")]
     ShotOnGoal,
+    /// A shot that missed the net.
     #[serde(rename = "missed-shot")]
     MissedShot,
+    /// A blocked shot.
     #[serde(rename = "blocked-shot")]
     BlockedShot,
+    /// A goal.
     Goal,
+    /// A penalty.
     Penalty,
+    /// A stoppage in play.
     Stoppage,
+    /// A delayed penalty.
     #[serde(rename = "delayed-penalty")]
     DelayedPenalty,
+    /// A failed shot attempt.
     #[serde(rename = "failed-shot-attempt")]
     FailedShotAttempt,
+    /// The shootout is over.
     #[serde(rename = "shootout-complete")]
     ShootoutComplete,
+    /// Any event type this crate does not recognize.
     #[serde(other)]
     Unknown,
 }

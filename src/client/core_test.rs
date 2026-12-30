@@ -1,12 +1,10 @@
 use super::super::{Client, DEFAULT_SEARCH_LIMIT};
 use crate::config::ClientConfig;
-use crate::date::{GameDate, Season};
+use crate::date::Season;
 use crate::error::NHLApiError;
-use crate::http_client::Endpoint;
 use crate::ids::{GameId, TeamId};
 use crate::team_abbrev::TeamAbbrev;
 use crate::types::{GameType, WeeklyScheduleResponse};
-use chrono::NaiveDate;
 
 // ===== Client Construction Tests =====
 
@@ -35,40 +33,39 @@ fn test_client_with_custom_config() {
     assert!(client.is_ok());
 }
 
-// ===== Helper Method Tests =====
+// ===== Debug and Clone Tests =====
 
 #[test]
-fn test_resolve_date_or_with_some() {
-    let date = GameDate::Date(NaiveDate::from_ymd_opt(2024, 1, 15).unwrap());
-    let resolved = Client::resolve_date_or(Some(date.clone()), GameDate::default());
-    assert_eq!(resolved.to_api_string(), "2024-01-15");
+fn test_client_debug_omits_transport() {
+    let client = Client::new().unwrap();
+    assert_eq!(format!("{client:?}"), "Client { .. }");
 }
 
-#[test]
-fn test_resolve_date_or_with_none_default_now() {
-    let resolved = Client::resolve_date_or(None, GameDate::default());
-    assert_eq!(resolved.to_api_string(), "now");
-}
+#[tokio::test]
+async fn test_cloned_client_sends_requests() {
+    let mut server = mockito::Server::new_async().await;
+    let mock = server
+        .mock("GET", "/v1/club-schedule-season/FLA/20232024")
+        .with_status(200)
+        .with_header("content-type", "application/json")
+        .with_body(r#"{"games": []}"#)
+        .create_async()
+        .await;
 
-#[test]
-fn test_resolve_date_or_with_some_today() {
-    let date = GameDate::Date(NaiveDate::from_ymd_opt(2024, 1, 15).unwrap());
-    let resolved = Client::resolve_date_or(Some(date.clone()), GameDate::today());
-    assert_eq!(resolved.to_api_string(), "2024-01-15");
-}
+    let original = Client::with_origin_override(server.url());
+    let clone = original.clone();
+    drop(original);
+    let result = clone.club_schedule_season("FLA", Season::new(2023)).await;
 
-#[test]
-fn test_resolve_date_or_with_none_default_today() {
-    let resolved = Client::resolve_date_or(None, GameDate::today());
-    // Should be today's date, not "now"
-    assert_ne!(resolved.to_api_string(), "now");
+    assert!(result.is_ok(), "request should succeed: {:?}", result.err());
+    mock.assert_async().await;
 }
 
 #[tokio::test]
 async fn test_search_player_sends_culture_query_and_default_limit() {
     let mut server = mockito::Server::new_async().await;
     let mock = server
-        .mock("GET", "/search/player")
+        .mock("GET", "/api/v1/search/player")
         .match_query(mockito::Matcher::AllOf(vec![
             mockito::Matcher::UrlEncoded("culture".into(), "en-us".into()),
             mockito::Matcher::UrlEncoded("q".into(), "gretzky".into()),
@@ -80,10 +77,8 @@ async fn test_search_player_sends_culture_query_and_default_limit() {
         .create_async()
         .await;
 
-    let client = Client::new().unwrap();
-    let result = client
-        .search_player_at(Endpoint::Custom(server.url()), "gretzky", None)
-        .await;
+    let client = Client::with_origin_override(server.url());
+    let result = client.search_player("gretzky", None).await;
 
     assert!(result.is_ok(), "search should succeed: {:?}", result.err());
     mock.assert_async().await;
@@ -91,8 +86,6 @@ async fn test_search_player_sends_culture_query_and_default_limit() {
 
 #[test]
 fn test_extract_daily_schedule_found() {
-    let client = Client::new().unwrap();
-
     let weekly_response = WeeklyScheduleResponse {
         next_start_date: Some("2024-01-15".to_string()),
         previous_start_date: Some("2024-01-01".to_string()),
@@ -102,7 +95,7 @@ fn test_extract_daily_schedule_found() {
         }],
     };
 
-    let result = client.extract_daily_schedule(weekly_response, "2024-01-08".to_string());
+    let result = Client::extract_daily_schedule(weekly_response, "2024-01-08".to_string());
 
     assert_eq!(result.date, "2024-01-08");
     assert_eq!(result.number_of_games, 0); // games vec is empty
@@ -112,8 +105,6 @@ fn test_extract_daily_schedule_found() {
 
 #[test]
 fn test_extract_daily_schedule_not_found() {
-    let client = Client::new().unwrap();
-
     let weekly_response = WeeklyScheduleResponse {
         next_start_date: Some("2024-01-15".to_string()),
         previous_start_date: Some("2024-01-01".to_string()),
@@ -123,7 +114,7 @@ fn test_extract_daily_schedule_not_found() {
         }],
     };
 
-    let result = client.extract_daily_schedule(weekly_response, "2024-01-09".to_string());
+    let result = Client::extract_daily_schedule(weekly_response, "2024-01-09".to_string());
 
     assert_eq!(result.date, "2024-01-09");
     assert_eq!(result.number_of_games, 0);
@@ -135,8 +126,6 @@ fn test_extract_daily_schedule_with_games() {
     use crate::types::enums::GameScheduleState;
     use crate::types::game_state::GameState;
     use crate::types::schedule::{ScheduleGame, ScheduleTeam};
-
-    let client = Client::new().unwrap();
 
     let weekly_response = WeeklyScheduleResponse {
         next_start_date: Some("2024-01-15".to_string()),
@@ -168,7 +157,7 @@ fn test_extract_daily_schedule_with_games() {
         }],
     };
 
-    let result = client.extract_daily_schedule(weekly_response, "2024-01-08".to_string());
+    let result = Client::extract_daily_schedule(weekly_response, "2024-01-08".to_string());
 
     assert_eq!(result.date, "2024-01-08");
     assert_eq!(result.number_of_games, 1);
@@ -178,15 +167,13 @@ fn test_extract_daily_schedule_with_games() {
 
 #[test]
 fn test_extract_daily_schedule_empty_game_week() {
-    let client = Client::new().unwrap();
-
     let weekly_response = WeeklyScheduleResponse {
         next_start_date: Some("2024-01-15".to_string()),
         previous_start_date: Some("2024-01-01".to_string()),
         game_week: vec![],
     };
 
-    let result = client.extract_daily_schedule(weekly_response, "2024-01-08".to_string());
+    let result = Client::extract_daily_schedule(weekly_response, "2024-01-08".to_string());
 
     assert_eq!(result.date, "2024-01-08");
     assert_eq!(result.number_of_games, 0);
@@ -219,17 +206,15 @@ fn test_game_id_from_i64() {
 async fn test_club_schedule_season_requests_exact_path() {
     let mut server = mockito::Server::new_async().await;
     let mock = server
-        .mock("GET", "/club-schedule-season/FLA/20232024")
+        .mock("GET", "/v1/club-schedule-season/FLA/20232024")
         .with_status(200)
         .with_header("content-type", "application/json")
         .with_body(r#"{"games": []}"#)
         .create_async()
         .await;
 
-    let client = Client::new().unwrap();
-    let result = client
-        .club_schedule_season_at(Endpoint::Custom(server.url()), "FLA", Season::new(2023))
-        .await;
+    let client = Client::with_origin_override(server.url());
+    let result = client.club_schedule_season("FLA", Season::new(2023)).await;
 
     assert!(result.is_ok(), "request should succeed: {:?}", result.err());
     mock.assert_async().await;
@@ -285,16 +270,16 @@ async fn test_club_schedule_season_deserializes_fixture() {
 
     let mut server = mockito::Server::new_async().await;
     let mock = server
-        .mock("GET", "/club-schedule-season/FLA/20232024")
+        .mock("GET", "/v1/club-schedule-season/FLA/20232024")
         .with_status(200)
         .with_header("content-type", "application/json")
         .with_body(fixture)
         .create_async()
         .await;
 
-    let client = Client::new().unwrap();
+    let client = Client::with_origin_override(server.url());
     let result = client
-        .club_schedule_season_at(Endpoint::Custom(server.url()), "FLA", Season::new(2023))
+        .club_schedule_season("FLA", Season::new(2023))
         .await
         .expect("deserialization should succeed");
 
@@ -312,7 +297,7 @@ async fn test_club_schedule_season_deserializes_fixture() {
 async fn test_club_schedule_season_normalizes_team_abbrev() {
     let mut server = mockito::Server::new_async().await;
     let mock = server
-        .mock("GET", "/club-schedule-season/FLA/20232024")
+        .mock("GET", "/v1/club-schedule-season/FLA/20232024")
         .with_status(200)
         .with_header("content-type", "application/json")
         .with_body(r#"{"games": []}"#)
@@ -320,15 +305,12 @@ async fn test_club_schedule_season_normalizes_team_abbrev() {
         .create_async()
         .await;
 
-    let client = Client::new().unwrap();
-    let endpoint = || Endpoint::Custom(server.url());
+    let client = Client::with_origin_override(server.url());
     let abbrev = TeamAbbrev::new("FLA").unwrap();
     for result in [
+        client.club_schedule_season("fla", Season::new(2023)).await,
         client
-            .club_schedule_season_at(endpoint(), "fla", Season::new(2023))
-            .await,
-        client
-            .club_schedule_season_at(endpoint(), &abbrev, Season::new(2023))
+            .club_schedule_season(&abbrev, Season::new(2023))
             .await,
     ] {
         assert!(result.is_ok(), "request should succeed: {:?}", result.err());
