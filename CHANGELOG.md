@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file.
 
 ## Unreleased
 
+### Fixed
+
+- `Cargo.lock` is committed again, so the Rust 1.82 MSRV build (`--locked`) passes. A fresh
+  resolve needs Rust 1.85+ (1.83+ with Cargo's MSRV-aware resolver); on 1.82, pin dependencies to the versions in `Cargo.lock` (see the
+  README's "Minimum supported Rust version").
+
 ### Breaking changes
 
 - `SkaterStats.faceoff_winning_pctg` is now `Option<f64>` (`None` when absent, omitted when
