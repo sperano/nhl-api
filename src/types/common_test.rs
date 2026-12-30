@@ -1,5 +1,4 @@
-//! Roster deserialization against recorded responses; the helper tests are
-//! inline in `common.rs`.
+//! Roster deserialization against recorded responses.
 
 use super::*;
 
