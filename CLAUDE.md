@@ -112,7 +112,9 @@ The codebase follows a clean layered architecture:
 - Wraps `reqwest::Client` with NHL-specific configuration
 - `Endpoint` enum defines API base URLs (ApiWebV1, ApiStats, SearchV1)
 - `handle_response()` maps HTTP status codes to `NHLApiError` types
-- `get_json()` performs GET requests and deserializes responses
+- `get_json()` performs GET requests and deserializes responses; query parameters are an ordered
+  `&[(&str, String)]`, sent in that order (empty: no query string)
+- Non-2xx bodies are read chunk by chunk and reading stops at `MAX_ERROR_BODY_BYTES`
 
 **Types (`types/`)**
 - Modular organization:

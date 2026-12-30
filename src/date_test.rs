@@ -129,6 +129,29 @@ fn test_season_try_from_end_half_below_years_is_invalid_integer() {
 }
 
 #[test]
+fn test_season_try_from_halves_outside_u16_are_invalid_integer() {
+    // Start half 70000 does not fit a u16 year; negative ids fit neither.
+    assert_eq!(
+        Season::try_from(700_002_000_i64),
+        Err(SeasonError::InvalidInteger(700_002_000))
+    );
+    assert_eq!(
+        Season::try_from(i64::MIN),
+        Err(SeasonError::InvalidInteger(i64::MIN))
+    );
+    assert_eq!(
+        Season::try_from(i32::MIN),
+        Err(SeasonError::InvalidInteger(i64::from(i32::MIN)))
+    );
+}
+
+#[test]
+#[should_panic(expected = "a current-era year fits in u16")]
+fn test_season_for_date_negative_year_panics() {
+    Season::for_date(date(-1, 10, 1));
+}
+
+#[test]
 fn test_season_try_from_gap_year_is_invalid_years() {
     assert_eq!(
         Season::try_from(20_232_025_i64),

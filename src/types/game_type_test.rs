@@ -250,6 +250,24 @@ fn test_deserialize_unknown_int() {
     );
 }
 
+/// Integers outside `i32` whose low 32 bits are a valid code (2^32 + 2
+/// truncates to `2`) must not deserialize as that code.
+#[test]
+fn test_deserialize_out_of_range_int_is_unknown() {
+    let cases = [
+        "4294967298".to_string(),
+        u64::MAX.to_string(),
+        i64::MIN.to_string(),
+    ];
+    for json in cases {
+        let message = serde_json::from_str::<GameType>(&json)
+            .unwrap_err()
+            .to_string();
+        let expected = format!("invalid game type: \"{json}\"");
+        assert!(message.starts_with(&expected), "{json}: got {message}");
+    }
+}
+
 #[test]
 fn test_deserialize_unknown_string() {
     let result = serde_json::from_str::<GameType>("\"not-a-game-type\"");

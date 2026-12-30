@@ -3,7 +3,6 @@ use crate::error::NHLApiError;
 use reqwest::header::{HeaderMap, HeaderValue, ACCEPT, USER_AGENT};
 use reqwest::{Client, Response};
 use std::borrow::Cow;
-use std::collections::HashMap;
 use std::fmt;
 use tracing::debug;
 
@@ -168,11 +167,8 @@ impl HttpClient {
             return Ok(response);
         }
 
-        // Bounded, best-effort read: a body we can't read (or that's empty)
-        // still yields a usable error, just without the extra detail.
-        let body = response.bytes().await.unwrap_or_default();
-        let truncated_len = body.len().min(MAX_ERROR_BODY_BYTES);
-        let snippet = String::from_utf8_lossy(&body[..truncated_len]);
+        let body = Self::read_capped_body(response).await;
+        let snippet = String::from_utf8_lossy(&body);
 
         Err(Self::error_from_status(
             status.as_u16(),
@@ -181,11 +177,30 @@ impl HttpClient {
         ))
     }
 
+    /// Reads at most `MAX_ERROR_BODY_BYTES` of `response`'s body, chunk by
+    /// chunk, and stops there without reading the rest. Best effort: a read
+    /// error ends the body early, keeping what was read before it.
+    async fn read_capped_body(mut response: Response) -> Vec<u8> {
+        let mut body = Vec::new();
+        while body.len() < MAX_ERROR_BODY_BYTES {
+            let Ok(Some(chunk)) = response.chunk().await else {
+                break;
+            };
+            let take = chunk.len().min(MAX_ERROR_BODY_BYTES - body.len());
+            body.extend_from_slice(&chunk[..take]);
+        }
+        body
+    }
+
+    /// GETs `resource` from `endpoint` and deserializes the JSON body.
+    ///
+    /// `query_params` are appended in the given order; an empty slice sends
+    /// no query string.
     pub async fn get_json<T: serde::de::DeserializeOwned>(
         &self,
         endpoint: Endpoint,
         resource: &str,
-        query_params: Option<HashMap<String, String>>,
+        query_params: &[(&str, String)],
     ) -> Result<T, NHLApiError> {
         let full_url = Self::build_url(&self.base_url(&endpoint), resource);
 
@@ -193,9 +208,9 @@ impl HttpClient {
 
         let mut request = self.client.get(&full_url);
 
-        if let Some(params) = query_params {
-            debug!(params = ?params, "Adding query parameters");
-            request = request.query(&params);
+        if !query_params.is_empty() {
+            debug!(params = ?query_params, "Adding query parameters");
+            request = request.query(query_params);
         }
 
         let response = request.send().await?;

@@ -45,7 +45,7 @@ macro_rules! client_endpoint {
                         team,
                         season.to_api_string()
                     ),
-                    None,
+                    &[],
                 )
                 .await
         }
@@ -80,7 +80,7 @@ macro_rules! client_endpoint {
                         season.to_api_string(),
                         game_type.to_int()
                     ),
-                    None,
+                    &[],
                 )
                 .await
         }
@@ -111,7 +111,7 @@ macro_rules! client_endpoint {
                         season.to_api_string(),
                         game_type.to_int()
                     ),
-                    None,
+                    &[],
                 )
                 .await
         }

@@ -1,11 +1,12 @@
-use std::collections::HashMap;
-
 use super::{Client, DEFAULT_SEARCH_LIMIT};
 use crate::date::Season;
 use crate::error::NHLApiError;
 use crate::http_client::Endpoint;
 use crate::ids::PlayerId;
 use crate::types::{GameType, PlayerGameLog, PlayerLanding, PlayerSearchResult};
+
+/// Locale the player search answers in (its `culture` parameter).
+const SEARCH_CULTURE: &str = "en-us";
 
 impl Client {
     /// Gets comprehensive player profile data including biography, stats, and career history.
@@ -26,7 +27,7 @@ impl Client {
             .get_json(
                 Endpoint::ApiWebV1,
                 &format!("player/{player_id}/landing"),
-                None,
+                &[],
             )
             .await
     }
@@ -59,7 +60,7 @@ impl Client {
                     season.to_api_string(),
                     game_type.to_int()
                 ),
-                None,
+                &[],
             )
             .await?;
         // The API doesn't include player_id in the response, so set it from the parameter.
@@ -83,16 +84,14 @@ impl Client {
         query: &str,
         limit: Option<i32>,
     ) -> Result<Vec<PlayerSearchResult>, NHLApiError> {
-        let mut params = HashMap::new();
-        params.insert("culture".to_string(), "en-us".to_string());
-        params.insert("q".to_string(), query.to_string());
-        params.insert(
-            "limit".to_string(),
-            limit.unwrap_or(DEFAULT_SEARCH_LIMIT).to_string(),
-        );
+        let params = [
+            ("culture", SEARCH_CULTURE.to_string()),
+            ("q", query.to_string()),
+            ("limit", limit.unwrap_or(DEFAULT_SEARCH_LIMIT).to_string()),
+        ];
 
         self.client
-            .get_json(Endpoint::SearchV1, "search/player", Some(params))
+            .get_json(Endpoint::SearchV1, "search/player", &params)
             .await
     }
 }

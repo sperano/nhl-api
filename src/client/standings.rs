@@ -28,7 +28,7 @@ impl Client {
 
     async fn fetch_standings_data(&self, date: &str) -> Result<StandingsResponse, NHLApiError> {
         self.client
-            .get_json(Endpoint::ApiWebV1, &format!("standings/{date}"), None)
+            .get_json(Endpoint::ApiWebV1, &format!("standings/{date}"), &[])
             .await
     }
 
@@ -87,7 +87,7 @@ impl Client {
     pub async fn season_standing_manifest(&self) -> Result<Vec<SeasonInfo>, NHLApiError> {
         let response: SeasonsResponse = self
             .client
-            .get_json(Endpoint::ApiWebV1, "standings-season", None)
+            .get_json(Endpoint::ApiWebV1, "standings-season", &[])
             .await?;
         Ok(response.seasons)
     }

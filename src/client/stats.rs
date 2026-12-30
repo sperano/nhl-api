@@ -1,5 +1,3 @@
-use std::collections::HashMap;
-
 use serde::de::DeserializeOwned;
 
 use super::Client;
@@ -80,7 +78,7 @@ impl Client {
     /// response (e.g. [`NHLApiError::ResourceNotFound`] for a 404).
     pub async fn stats_config(&self) -> Result<StatsConfig, NHLApiError> {
         self.client
-            .get_json(Endpoint::ApiStats, "en/config", None)
+            .get_json(Endpoint::ApiStats, "en/config", &[])
             .await
     }
 
@@ -297,7 +295,7 @@ impl Client {
     async fn stats_list<T: DeserializeOwned>(&self, resource: &str) -> Result<Vec<T>, NHLApiError> {
         let page: StatsPage<T> = self
             .client
-            .get_json(Endpoint::ApiStats, resource, None)
+            .get_json(Endpoint::ApiStats, resource, &[])
             .await?;
         Ok(page.data)
     }
@@ -310,13 +308,8 @@ impl Client {
     ) -> Result<StatsPage<T>, NHLApiError> {
         validate_report(report)?;
         query.validate()?;
-        let params: HashMap<String, String> = query
-            .query_pairs()
-            .into_iter()
-            .map(|(name, value)| (name.to_string(), value))
-            .collect();
         self.client
-            .get_json(Endpoint::ApiStats, &kind.path(report), Some(params))
+            .get_json(Endpoint::ApiStats, &kind.path(report), &query.query_pairs())
             .await
     }
 }

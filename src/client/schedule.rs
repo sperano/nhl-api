@@ -14,7 +14,7 @@ impl Client {
         date_string: &str,
     ) -> Result<WeeklyScheduleResponse, NHLApiError> {
         self.client
-            .get_json(Endpoint::ApiWebV1, &format!("schedule/{date_string}"), None)
+            .get_json(Endpoint::ApiWebV1, &format!("schedule/{date_string}"), &[])
             .await
     }
 
@@ -72,7 +72,7 @@ impl Client {
             .get_json(
                 Endpoint::ApiWebV1,
                 &format!("schedule/{}", date.to_api_string()),
-                None,
+                &[],
             )
             .await
     }
@@ -92,7 +92,7 @@ impl Client {
             .get_json(
                 Endpoint::ApiWebV1,
                 &format!("score/{}", date.to_api_string()),
-                None,
+                &[],
             )
             .await
     }
@@ -120,7 +120,7 @@ impl Client {
             .get_json(
                 Endpoint::ApiWebV1,
                 &format!("club-schedule/{}/week/{}", team, date.to_api_string()),
-                None,
+                &[],
             )
             .await
     }
@@ -166,7 +166,7 @@ impl Client {
                     team,
                     month.to_api_month_string()
                 ),
-                None,
+                &[],
             )
             .await
     }
@@ -190,7 +190,7 @@ impl Client {
             .get_json(
                 Endpoint::ApiWebV1,
                 &format!("schedule-calendar/{}", date.to_api_string()),
-                None,
+                &[],
             )
             .await
     }
