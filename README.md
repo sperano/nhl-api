@@ -20,6 +20,15 @@ Enable the `fixtures` feature if your own tests need throwaway `Boxscore`/`PlayB
 nhl_api = { version = "0.8", features = ["fixtures"] }
 ```
 
+### Minimum supported Rust version
+
+The crate declares `rust-version = "1.82"`, but a fresh dependency resolve picks versions that
+need a newer compiler (`parking_lot` 0.13 via tokio needs 1.85; even with Cargo's MSRV-aware
+resolver, `zerovec` 0.11.9 needs 1.83). On Rust 1.82, use this repository's committed
+`Cargo.lock` as a reference and pin the offending crates, e.g.
+`cargo update -p tokio --precise <version from Cargo.lock>`; CI builds with
+`cargo +1.82.0 build --locked` against that lock file.
+
 ## Quick Start
 
 ```rust
