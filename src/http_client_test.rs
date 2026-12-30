@@ -20,7 +20,7 @@ async fn get(
     resource: &str,
 ) -> Result<Empty, NHLApiError> {
     client
-        .get_json(Endpoint::Custom(server.url()), resource, None)
+        .get_json(Endpoint::Custom(server.url()), resource, &[])
         .await
 }
 
@@ -98,6 +98,193 @@ async fn test_get_json_error_body_cut_inside_multibyte_char() {
         }
         other => panic!("Expected BadRequest, got {other:?}"),
     }
+}
+
+// ===== Error bodies larger than the cap =====
+
+/// Size of each chunk the streamed error body is written in; deliberately
+/// not a divisor of `MAX_ERROR_BODY_BYTES`, so the cap falls inside a chunk.
+const STREAM_CHUNK_BYTES: usize = 1000;
+
+/// Number of chunks in the streamed error body: far more bytes than the cap
+/// plus every socket and channel buffer between the mock server and the
+/// client, so a reader that stops at the cap leaves most of it unwritten.
+const STREAM_CHUNKS: usize = 64 * 1024;
+
+/// Total size of the streamed error body.
+const STREAMED_BODY_BYTES: usize = STREAM_CHUNK_BYTES * STREAM_CHUNKS;
+
+/// Upper bound on waiting for the mock's body writer to finish, so a
+/// regression fails instead of hanging.
+const WRITER_DONE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(60);
+
+/// Mocks a 500 whose body streams `STREAMED_BODY_BYTES` of `a` and reports,
+/// through the returned receiver, how many bytes it wrote before the client
+/// stopped reading (the write fails once the connection is gone).
+async fn streamed_error(
+    server: &mut mockito::Server,
+) -> (mockito::Mock, std::sync::mpsc::Receiver<usize>) {
+    let (written_tx, written_rx) = std::sync::mpsc::channel();
+    let mock = server
+        .mock("GET", "/streamed-error")
+        .with_status(500)
+        .with_chunked_body(move |writer| {
+            let chunk = [b'a'; STREAM_CHUNK_BYTES];
+            let mut written = 0;
+            let result = loop {
+                if written >= STREAMED_BODY_BYTES {
+                    break Ok(());
+                }
+                if let Err(error) = writer.write_all(&chunk) {
+                    break Err(error);
+                }
+                written += chunk.len();
+            };
+            written_tx.send(written).expect("test awaits the count");
+            result
+        })
+        .create_async()
+        .await;
+    (mock, written_rx)
+}
+
+#[tokio::test]
+async fn test_get_json_error_body_read_stops_at_cap() {
+    let mut server = mockito::Server::new_async().await;
+    let (_mock, written_rx) = streamed_error(&mut server).await;
+
+    let result = get(
+        &http_client(ClientConfig::default()),
+        &server,
+        "streamed-error",
+    )
+    .await;
+
+    match result.unwrap_err() {
+        NHLApiError::ServerError { message, .. } => {
+            let prefix = format!("Request to {}/streamed-error failed: ", server.url());
+            let snippet = message.strip_prefix(&prefix).expect("message prefix");
+            assert_eq!(snippet, "a".repeat(MAX_ERROR_BODY_BYTES));
+        }
+        other => panic!("Expected ServerError, got {other:?}"),
+    }
+    let written = tokio::task::spawn_blocking(move || written_rx.recv_timeout(WRITER_DONE_TIMEOUT))
+        .await
+        .unwrap()
+        .expect("body writer finished");
+    assert!(
+        written < STREAMED_BODY_BYTES,
+        "the client read the whole {STREAMED_BODY_BYTES}-byte body ({written} written)"
+    );
+}
+
+/// Bytes the server sends before it closes the connection mid-body.
+const BYTES_BEFORE_READ_ERROR: usize = 100;
+
+/// `Content-Length` the server announces: more than it sends, so the client's
+/// body read fails once the connection closes.
+const ANNOUNCED_BODY_BYTES: usize = BYTES_BEFORE_READ_ERROR * 2;
+
+/// Serves one request on a raw TCP socket: a 500 announcing
+/// `ANNOUNCED_BODY_BYTES` of body, only `BYTES_BEFORE_READ_ERROR` of them,
+/// then a closed connection. A mock server cannot do this reliably: hyper may
+/// drop the bytes it buffered when the body stream fails.
+fn truncated_body_server() -> (String, std::thread::JoinHandle<()>) {
+    use std::io::{BufRead, BufReader, Write};
+
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    let handle = std::thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        // Read the whole request first: closing with unread input sends a
+        // reset, which can discard the bytes sent before it.
+        let mut reader = BufReader::new(stream.try_clone().unwrap());
+        let mut line = String::new();
+        while reader.read_line(&mut line).unwrap() > 0 && line != "\r\n" {
+            line.clear();
+        }
+        let head = format!(
+            "HTTP/1.1 500 Internal Server Error\r\n\
+             Content-Length: {ANNOUNCED_BODY_BYTES}\r\n\
+             Connection: close\r\n\r\n"
+        );
+        stream.write_all(head.as_bytes()).unwrap();
+        stream.write_all(&[b'a'; BYTES_BEFORE_READ_ERROR]).unwrap();
+        stream.flush().unwrap();
+        stream.shutdown(std::net::Shutdown::Write).unwrap();
+    });
+    (url, handle)
+}
+
+#[tokio::test]
+async fn test_get_json_error_body_read_error_keeps_bytes_read_before_it() {
+    let (url, server) = truncated_body_server();
+
+    let result: Result<Empty, NHLApiError> = http_client(ClientConfig::default())
+        .get_json(Endpoint::Custom(url.clone()), "broken-error", &[])
+        .await;
+
+    match result.unwrap_err() {
+        NHLApiError::ServerError { message, .. } => {
+            let prefix = format!("Request to {url}/broken-error failed: ");
+            let snippet = message
+                .strip_prefix(&prefix)
+                .unwrap_or_else(|| panic!("message prefix: {message:?}"));
+            assert_eq!(snippet, "a".repeat(BYTES_BEFORE_READ_ERROR));
+        }
+        other => panic!("Expected ServerError, got {other:?}"),
+    }
+    server.join().unwrap();
+}
+
+// ===== Query parameters =====
+
+#[tokio::test]
+async fn test_get_json_sends_query_params_in_given_order() {
+    let mut server = mockito::Server::new_async().await;
+    let mock = server
+        .mock("GET", "/ordered")
+        .match_query(mockito::Matcher::Exact(
+            "zeta=1&alpha=2&mu=3&beta=a+b&omega=%26&delta=6&kappa=7&gamma=8".into(),
+        ))
+        .with_status(200)
+        .with_body("{}")
+        .create_async()
+        .await;
+    let params = [
+        ("zeta", "1".to_string()),
+        ("alpha", "2".to_string()),
+        ("mu", "3".to_string()),
+        ("beta", "a b".to_string()),
+        ("omega", "&".to_string()),
+        ("delta", "6".to_string()),
+        ("kappa", "7".to_string()),
+        ("gamma", "8".to_string()),
+    ];
+
+    let result: Result<Empty, NHLApiError> = http_client(ClientConfig::default())
+        .get_json(Endpoint::Custom(server.url()), "ordered", &params)
+        .await;
+
+    assert!(result.is_ok(), "{result:?}");
+    mock.assert_async().await;
+}
+
+#[tokio::test]
+async fn test_get_json_empty_query_params_send_no_query_string() {
+    let mut server = mockito::Server::new_async().await;
+    let mock = server
+        .mock("GET", "/plain")
+        .match_query(mockito::Matcher::Missing)
+        .with_status(200)
+        .with_body("{}")
+        .create_async()
+        .await;
+
+    let result = get(&http_client(ClientConfig::default()), &server, "plain").await;
+
+    assert!(result.is_ok(), "{result:?}");
+    mock.assert_async().await;
 }
 
 // ===== Redirect policy =====
@@ -520,7 +707,7 @@ async fn test_get_json_success_with_mock() {
     // Use Custom endpoint with mock server URL
     let endpoint = Endpoint::Custom(server.url());
     let result: Result<TestResponse, NHLApiError> =
-        http_client.get_json(endpoint, "test/resource", None).await;
+        http_client.get_json(endpoint, "test/resource", &[]).await;
 
     assert!(result.is_ok());
     let response = result.unwrap();
@@ -553,13 +740,11 @@ async fn test_get_json_with_query_params_mock() {
     let config = ClientConfig::default();
     let http_client = HttpClient::new(config).unwrap();
 
-    let mut params = HashMap::new();
-    params.insert("q".to_string(), "test".to_string());
-    params.insert("limit".to_string(), "10".to_string());
+    let params = [("q", "test".to_string()), ("limit", "10".to_string())];
 
     let endpoint = Endpoint::Custom(server.url());
     let result: Result<TestResponse, NHLApiError> =
-        http_client.get_json(endpoint, "search", Some(params)).await;
+        http_client.get_json(endpoint, "search", &params).await;
 
     assert!(result.is_ok());
     assert_eq!(result.unwrap().count, 5);
@@ -583,12 +768,11 @@ async fn test_get_json_404_error_message_includes_query_params() {
     let config = ClientConfig::default();
     let http_client = HttpClient::new(config).unwrap();
 
-    let mut params = HashMap::new();
-    params.insert("q".to_string(), "test".to_string());
+    let params = [("q", "test".to_string())];
 
     let endpoint = Endpoint::Custom(server.url());
     let result: Result<TestResponse, NHLApiError> =
-        http_client.get_json(endpoint, "search", Some(params)).await;
+        http_client.get_json(endpoint, "search", &params).await;
 
     match result.unwrap_err() {
         NHLApiError::ResourceNotFound { message, .. } => {
@@ -621,7 +805,7 @@ async fn test_get_json_404_not_found() {
 
     let endpoint = Endpoint::Custom(server.url());
     let result: Result<TestResponse, NHLApiError> =
-        http_client.get_json(endpoint, "missing", None).await;
+        http_client.get_json(endpoint, "missing", &[]).await;
 
     assert!(result.is_err());
     match result.unwrap_err() {
@@ -662,7 +846,7 @@ async fn test_get_json_404_with_error_body_included_in_message() {
 
     let endpoint = Endpoint::Custom(server.url());
     let result: Result<TestResponse, NHLApiError> =
-        http_client.get_json(endpoint, "missing-player", None).await;
+        http_client.get_json(endpoint, "missing-player", &[]).await;
 
     match result.unwrap_err() {
         NHLApiError::ResourceNotFound { message, .. } => {
@@ -700,7 +884,7 @@ async fn test_get_json_error_body_truncated_to_cap() {
 
     let endpoint = Endpoint::Custom(server.url());
     let result: Result<TestResponse, NHLApiError> =
-        http_client.get_json(endpoint, "huge-error", None).await;
+        http_client.get_json(endpoint, "huge-error", &[]).await;
 
     match result.unwrap_err() {
         NHLApiError::BadRequest { message, .. } => {
@@ -740,7 +924,7 @@ async fn test_get_json_deserialization_error() {
 
     let endpoint = Endpoint::Custom(server.url());
     let result: Result<TestResponse, NHLApiError> =
-        http_client.get_json(endpoint, "bad-json", None).await;
+        http_client.get_json(endpoint, "bad-json", &[]).await;
 
     // Should fail during deserialization, and the wrapped error carries
     // the request URL (so callers can tell which endpoint misbehaved).
@@ -775,7 +959,7 @@ async fn test_get_json_server_error() {
 
     let endpoint = Endpoint::Custom(server.url());
     let result: Result<TestResponse, NHLApiError> =
-        http_client.get_json(endpoint, "error", None).await;
+        http_client.get_json(endpoint, "error", &[]).await;
 
     assert!(result.is_err());
     match result.unwrap_err() {
@@ -805,7 +989,7 @@ async fn test_get_json_rate_limit() {
 
     let endpoint = Endpoint::Custom(server.url());
     let result: Result<TestResponse, NHLApiError> =
-        http_client.get_json(endpoint, "rate-limited", None).await;
+        http_client.get_json(endpoint, "rate-limited", &[]).await;
 
     assert!(result.is_err());
     match result.unwrap_err() {
@@ -835,7 +1019,7 @@ async fn test_get_json_forbidden() {
 
     let endpoint = Endpoint::Custom(server.url());
     let result: Result<TestResponse, NHLApiError> =
-        http_client.get_json(endpoint, "forbidden", None).await;
+        http_client.get_json(endpoint, "forbidden", &[]).await;
 
     let error = result.unwrap_err();
     assert_eq!(error.status_code(), Some(403));
@@ -923,8 +1107,7 @@ async fn test_get_json_sends_default_user_agent() {
 
     let http_client = HttpClient::new(ClientConfig::default()).unwrap();
     let endpoint = Endpoint::Custom(server.url());
-    let result: Result<TestResponse, NHLApiError> =
-        http_client.get_json(endpoint, "ua", None).await;
+    let result: Result<TestResponse, NHLApiError> = http_client.get_json(endpoint, "ua", &[]).await;
 
     assert!(result.is_ok(), "default User-Agent header should match");
 }
@@ -950,8 +1133,7 @@ async fn test_get_json_sends_custom_user_agent() {
     let config = ClientConfig::default().with_user_agent(CUSTOM_UA);
     let http_client = HttpClient::new(config).unwrap();
     let endpoint = Endpoint::Custom(server.url());
-    let result: Result<TestResponse, NHLApiError> =
-        http_client.get_json(endpoint, "ua", None).await;
+    let result: Result<TestResponse, NHLApiError> = http_client.get_json(endpoint, "ua", &[]).await;
 
     assert!(result.is_ok(), "custom User-Agent header should match");
 }
@@ -975,7 +1157,7 @@ async fn test_get_json_sends_accept_json_header() {
     let http_client = HttpClient::new(ClientConfig::default()).unwrap();
     let endpoint = Endpoint::Custom(server.url());
     let result: Result<TestResponse, NHLApiError> =
-        http_client.get_json(endpoint, "accept", None).await;
+        http_client.get_json(endpoint, "accept", &[]).await;
 
     assert!(
         result.is_ok(),
@@ -1016,7 +1198,7 @@ async fn test_get_json_uses_injected_http_client() {
     let http_client = HttpClient::new(config).unwrap();
     let endpoint = Endpoint::Custom(server.url());
     let result: Result<TestResponse, NHLApiError> =
-        http_client.get_json(endpoint, "injected", None).await;
+        http_client.get_json(endpoint, "injected", &[]).await;
 
     assert!(
         result.is_ok(),

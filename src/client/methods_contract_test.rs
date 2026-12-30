@@ -151,14 +151,12 @@ fn standings_cases() -> Vec<MethodCase> {
 
 fn shift_chart_request() -> Request {
     Request {
-        query: Matcher::AllOf(vec![
-            Matcher::UrlEncoded(
-                "cayenneExp".into(),
-                "gameId=2025020001 and ((duration != '00:00' and typeCode = 517) or typeCode != 517 )"
-                    .into(),
-            ),
-            Matcher::UrlEncoded("exclude".into(), "eventDetails".into()),
-        ]),
+        // Exact, so the parameter order and the encoding are pinned too.
+        query: Matcher::Exact(
+            "cayenneExp=gameId%3D2025020001+and+%28%28duration+%21%3D+%2700%3A00%27+and+\
+             typeCode+%3D+517%29+or+typeCode+%21%3D+517+%29&exclude=eventDetails"
+                .into(),
+        ),
         ..request("/stats/rest/en/shiftcharts", SHIFT_CHART)
     }
 }
@@ -253,11 +251,9 @@ fn schedule_cases() -> Vec<MethodCase> {
 
 fn search_player_request() -> Request {
     Request {
-        query: Matcher::AllOf(vec![
-            Matcher::UrlEncoded("culture".into(), "en-us".into()),
-            Matcher::UrlEncoded("q".into(), SEARCH_QUERY.into()),
-            Matcher::UrlEncoded("limit".into(), DEFAULT_SEARCH_LIMIT.to_string()),
-        ]),
+        query: Matcher::Exact(format!(
+            "culture=en-us&q={SEARCH_QUERY}&limit={DEFAULT_SEARCH_LIMIT}"
+        )),
         ..request("/api/v1/search/player", SEARCH_RESULTS)
     }
 }

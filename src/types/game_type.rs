@@ -217,19 +217,14 @@ impl<'de> Deserialize<'de> for GameType {
             where
                 E: DeError,
             {
-                GameType::from_int(value as i32).ok_or_else(|| {
-                    E::custom(UnknownEnumValue {
-                        enum_name: ENUM_NAME,
-                        value: value.to_string(),
-                    })
-                })
+                game_type_from_wide_int(value)
             }
 
             fn visit_u64<E>(self, value: u64) -> Result<GameType, E>
             where
                 E: DeError,
             {
-                self.visit_i64(value as i64)
+                game_type_from_wide_int(value)
             }
 
             fn visit_str<E>(self, value: &str) -> Result<GameType, E>
@@ -242,6 +237,25 @@ impl<'de> Deserialize<'de> for GameType {
 
         deserializer.deserialize_any(GameTypeVisitor)
     }
+}
+
+/// Maps a deserialized integer to its game type. A value outside `i32` is
+/// an unknown game type rather than being truncated into one.
+fn game_type_from_wide_int<T, E>(value: T) -> Result<GameType, E>
+where
+    T: Copy + fmt::Display,
+    i32: TryFrom<T>,
+    E: DeError,
+{
+    i32::try_from(value)
+        .ok()
+        .and_then(GameType::from_int)
+        .ok_or_else(|| {
+            E::custom(UnknownEnumValue {
+                enum_name: ENUM_NAME,
+                value: value.to_string(),
+            })
+        })
 }
 
 #[cfg(test)]

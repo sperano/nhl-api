@@ -13,7 +13,7 @@ impl Client {
     pub async fn franchises(&self) -> Result<Vec<Franchise>, NHLApiError> {
         let response: FranchisesResponse = self
             .client
-            .get_json(Endpoint::ApiStats, "en/franchise", None)
+            .get_json(Endpoint::ApiStats, "en/franchise", &[])
             .await?;
         Ok(response.data)
     }
@@ -56,7 +56,7 @@ impl Client {
                     season.to_api_string(),
                     game_type.to_int()
                 ),
-                None,
+                &[],
             )
             .await
     }
@@ -90,7 +90,7 @@ impl Client {
             .get_json(
                 Endpoint::ApiWebV1,
                 &format!("club-stats-season/{}", team),
-                None,
+                &[],
             )
             .await
     }
@@ -102,11 +102,7 @@ impl Client {
     pub async fn roster_current(&self, team_abbr: impl AsRef<str>) -> Result<Roster, NHLApiError> {
         let team = TeamAbbrev::new(team_abbr.as_ref())?;
         self.client
-            .get_json(
-                Endpoint::ApiWebV1,
-                &format!("roster/{}/current", team),
-                None,
-            )
+            .get_json(Endpoint::ApiWebV1, &format!("roster/{}/current", team), &[])
             .await
     }
 
@@ -125,7 +121,7 @@ impl Client {
             .get_json(
                 Endpoint::ApiWebV1,
                 &format!("roster/{}/{}", team, season.to_api_string()),
-                None,
+                &[],
             )
             .await
     }
@@ -142,7 +138,7 @@ impl Client {
     pub async fn team_prospects(&self, team_abbr: impl AsRef<str>) -> Result<Roster, NHLApiError> {
         let team = TeamAbbrev::new(team_abbr.as_ref())?;
         self.client
-            .get_json(Endpoint::ApiWebV1, &format!("prospects/{}", team), None)
+            .get_json(Endpoint::ApiWebV1, &format!("prospects/{}", team), &[])
             .await
     }
 }

@@ -75,6 +75,10 @@ fn test_game_situation_invalid_code() {
     assert!(GameSituation::from_code("a55b").is_none());
     assert!(GameSituation::from_code("1991").is_none());
     assert!(GameSituation::from_code("2551").is_none());
+    // Bytes just below and above the ASCII digits, and a zero skater count.
+    assert!(GameSituation::from_code("15/1").is_none());
+    assert!(GameSituation::from_code("15:1").is_none());
+    assert!(GameSituation::from_code("1501").is_none());
 }
 
 #[test]

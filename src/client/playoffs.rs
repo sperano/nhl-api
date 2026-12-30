@@ -29,7 +29,7 @@ impl Client {
             .get_json(
                 Endpoint::ApiWebV1,
                 &format!("playoff-bracket/{}", season.end_year()),
-                None,
+                &[],
             )
             .await
     }
@@ -47,7 +47,7 @@ impl Client {
             .get_json(
                 Endpoint::ApiWebV1,
                 &format!("playoff-series/carousel/{}", season.to_api_string()),
-                None,
+                &[],
             )
             .await
     }
@@ -88,7 +88,7 @@ impl Client {
                     season.to_api_string(),
                     series_letter.to_ascii_lowercase()
                 ),
-                None,
+                &[],
             )
             .await
     }

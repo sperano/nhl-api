@@ -4,7 +4,7 @@ use std::str::FromStr;
 use thiserror::Error;
 
 /// Divisor separating the start and end year halves of a season id.
-const SEASON_YEAR_DIVISOR: i64 = 10_000;
+const SEASON_YEAR_DIVISOR: i32 = 10_000;
 /// Smallest year a season can start or end in: a season id holds two
 /// four-digit years.
 const MIN_SEASON_YEAR: u16 = 1000;
@@ -207,7 +207,7 @@ impl Season {
 
     /// Get the season id as an integer in `YYYYYYYY` form (e.g. `20232024`).
     pub fn id(&self) -> i32 {
-        self.start_year as i32 * SEASON_YEAR_DIVISOR as i32 + self.end_year as i32
+        i32::from(self.start_year) * SEASON_YEAR_DIVISOR + i32::from(self.end_year)
     }
 
     /// Convert to API string format (`YYYYYYYY`, e.g. `"20232024"`).
@@ -256,8 +256,12 @@ impl Season {
 
     /// The NHL season a date falls in: dates before October belong to the
     /// season that started the previous calendar year.
+    ///
+    /// # Panics
+    ///
+    /// When `date`'s year is outside `1..=u16::MAX` (never for today's date).
     fn for_date(date: NaiveDate) -> Self {
-        let year = date.year() as u16;
+        let year = u16::try_from(date.year()).expect("a current-era year fits in u16");
         if date.month() < SEASON_START_MONTH {
             Self::new(year - 1)
         } else {
@@ -292,13 +296,20 @@ impl TryFrom<i64> for Season {
     /// are years in `1000..=9999`, and [`SeasonError::InvalidYears`] when the
     /// end year is neither the start year nor `start_year + 1`.
     fn try_from(season_id: i64) -> Result<Self, Self::Error> {
-        let year_range = i64::from(MIN_SEASON_YEAR)..=i64::from(MAX_SEASON_YEAR);
-        let start_year = season_id / SEASON_YEAR_DIVISOR;
-        let end_year = season_id % SEASON_YEAR_DIVISOR;
-        if !year_range.contains(&start_year) || !year_range.contains(&end_year) {
-            return Err(SeasonError::InvalidInteger(season_id));
+        let year_range = MIN_SEASON_YEAR..=MAX_SEASON_YEAR;
+        let divisor = i64::from(SEASON_YEAR_DIVISOR);
+        let halves = (
+            u16::try_from(season_id / divisor),
+            u16::try_from(season_id % divisor),
+        );
+        match halves {
+            (Ok(start_year), Ok(end_year))
+                if year_range.contains(&start_year) && year_range.contains(&end_year) =>
+            {
+                Self::from_years(start_year, end_year)
+            }
+            _ => Err(SeasonError::InvalidInteger(season_id)),
         }
-        Self::from_years(start_year as u16, end_year as u16)
     }
 }
 
@@ -307,7 +318,7 @@ impl TryFrom<i32> for Season {
 
     /// Create a Season from an i32 season id (e.g. `20232024`).
     fn try_from(season_id: i32) -> Result<Self, Self::Error> {
-        Self::try_from(season_id as i64)
+        Self::try_from(i64::from(season_id))
     }
 }
 
@@ -326,7 +337,7 @@ impl From<Season> for i32 {
 
 impl From<Season> for i64 {
     fn from(season: Season) -> Self {
-        season.id() as i64
+        i64::from(season.id())
     }
 }
 

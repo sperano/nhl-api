@@ -64,14 +64,22 @@ fn season_query() -> StatsQuery {
         .limit(PAGE_SIZE)
 }
 
-/// Matches the query string `pairs` exactly (names and decoded values).
+/// Matches the query string `pairs` exactly: names, values and their order.
 fn query_of(pairs: &[(&str, &str)]) -> Matcher {
-    Matcher::AllOf(
-        pairs
-            .iter()
-            .map(|(name, value)| Matcher::UrlEncoded((*name).into(), (*value).into()))
-            .collect(),
-    )
+    let mut url = reqwest::Url::parse("http://query.invalid/").expect("static URL");
+    url.query_pairs_mut().extend_pairs(pairs);
+    Matcher::Exact(url.query().unwrap_or_default().to_string())
+}
+
+/// The query string of [`season_query`], unsorted.
+fn report_query() -> Matcher {
+    query_of(&[
+        ("cayenneExp", SEASON_FILTER),
+        ("isAggregate", "false"),
+        ("isGame", "false"),
+        ("start", "0"),
+        ("limit", "10"),
+    ])
 }
 
 /// The query string of [`season_query`] sorted with `sort`.
@@ -148,21 +156,21 @@ fn stats_cases() -> Vec<StatsCase> {
         StatsCase {
             name: "skater_report",
             path: "/stats/rest/en/skater/realtime",
-            query: query_of(&[("cayenneExp", SEASON_FILTER), ("limit", "10")]),
+            query: report_query(),
             body: SKATER_SUMMARY,
             call: call!(c => c.skater_report::<SkaterSummary>("realtime", &season_query())),
         },
         StatsCase {
             name: "goalie_report",
             path: "/stats/rest/en/goalie/advanced",
-            query: query_of(&[("cayenneExp", SEASON_FILTER), ("limit", "10")]),
+            query: report_query(),
             body: GOALIE_SUMMARY,
             call: call!(c => c.goalie_report::<serde_json::Value>("advanced", &season_query())),
         },
         StatsCase {
             name: "team_report",
             path: "/stats/rest/en/team/faceoffwins",
-            query: query_of(&[("cayenneExp", SEASON_FILTER), ("limit", "10")]),
+            query: report_query(),
             body: TEAM_SUMMARY,
             call: call!(c => c.team_report::<serde_json::Value>("faceoffwins", &season_query())),
         },
@@ -455,8 +463,11 @@ async fn test_team_summary_filters_and_sends_franchise_in_query() {
         .mock("GET", "/stats/rest/en/team/summary")
         .match_query(query_of(&[
             ("cayenneExp", "franchiseId=6 and gameId=2024020001"),
+            ("isAggregate", "false"),
             ("isGame", "true"),
+            ("start", "0"),
             ("limit", "-1"),
+            ("sort", r#"[{"property":"points","direction":"DESC"}]"#),
         ]))
         .with_status(OK)
         .with_header("content-type", "application/json")

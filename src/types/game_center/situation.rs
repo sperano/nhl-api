@@ -14,9 +14,9 @@ pub struct GameSituation {
 }
 
 /// Minimum valid skater count encoded in a situation code (goalie excluded).
-const MIN_SITUATION_SKATERS: u32 = 1;
+const MIN_SITUATION_SKATERS: u8 = 1;
 /// Maximum valid skater count encoded in a situation code (goalie excluded).
-const MAX_SITUATION_SKATERS: u32 = 6;
+const MAX_SITUATION_SKATERS: u8 = 6;
 /// One encoded skater is the goalie-replacement attacker when the goalie is pulled.
 const PULLED_GOALIE_SKATER_ADJUSTMENT: u8 = 1;
 
@@ -31,9 +31,9 @@ impl GameSituation {
             return None;
         }
 
-        let digits: Vec<u32> = code
-            .chars()
-            .map(|character| character.to_digit(10))
+        let digits: Vec<u8> = code
+            .bytes()
+            .map(|byte| byte.is_ascii_digit().then(|| byte - b'0'))
             .collect::<Option<_>>()?;
         let (away_goalie, away_skaters, home_skaters, home_goalie) =
             (digits[0], digits[1], digits[2], digits[3]);
@@ -49,8 +49,8 @@ impl GameSituation {
 
         Some(Self {
             away_goalie_in: away_goalie == 1,
-            away_skaters: away_skaters as u8,
-            home_skaters: home_skaters as u8,
+            away_skaters,
+            home_skaters,
             home_goalie_in: home_goalie == 1,
         })
     }
