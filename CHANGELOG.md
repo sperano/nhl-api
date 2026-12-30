@@ -11,6 +11,15 @@ All notable changes to this project are documented in this file.
   defensemen and some wingers), so `boxscore()` failed with
   `missing field 'faceoffWinningPctg'` for such games.
 
+### Fixes
+
+- A non-2xx response body is read only up to `MAX_ERROR_BODY_BYTES` (4096) for the error
+  message; the rest is never read, instead of buffering the whole body first.
+- `GameType` no longer truncates out-of-range JSON integers: `4294967298` (2^32 + 2) used to
+  deserialize as `RegularSeason`; any value outside `i32` is now an unknown game type.
+- Query parameters (stats reports, shift charts, player search) are sent in a fixed order (the
+  order of `StatsQuery::query_pairs()` for reports) instead of a `HashMap`'s random order.
+
 ## 0.9.0
 
 ### Breaking changes

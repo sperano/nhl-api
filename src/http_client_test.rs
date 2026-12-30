@@ -20,7 +20,7 @@ async fn get(
     resource: &str,
 ) -> Result<Empty, NHLApiError> {
     client
-        .get_json(Endpoint::Custom(server.url()), resource, None)
+        .get_json(Endpoint::Custom(server.url()), resource, &[])
         .await
 }
 
@@ -98,6 +98,134 @@ async fn test_get_json_error_body_cut_inside_multibyte_char() {
         }
         other => panic!("Expected BadRequest, got {other:?}"),
     }
+}
+
+// ===== Error bodies larger than the cap =====
+
+/// Size of each chunk the streamed error body is written in; deliberately
+/// not a divisor of `MAX_ERROR_BODY_BYTES`, so the cap falls inside a chunk.
+const STREAM_CHUNK_BYTES: usize = 1000;
+
+/// Number of chunks in the streamed error body: far more bytes than the cap
+/// plus every socket and channel buffer between the mock server and the
+/// client, so a reader that stops at the cap leaves most of it unwritten.
+const STREAM_CHUNKS: usize = 64 * 1024;
+
+/// Total size of the streamed error body.
+const STREAMED_BODY_BYTES: usize = STREAM_CHUNK_BYTES * STREAM_CHUNKS;
+
+/// Upper bound on waiting for the mock's body writer to finish, so a
+/// regression fails instead of hanging.
+const WRITER_DONE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(60);
+
+/// Mocks a 500 whose body streams `STREAMED_BODY_BYTES` of `a` and reports,
+/// through the returned receiver, how many bytes it wrote before the client
+/// stopped reading (the write fails once the connection is gone).
+async fn streamed_error(
+    server: &mut mockito::Server,
+) -> (mockito::Mock, std::sync::mpsc::Receiver<usize>) {
+    let (written_tx, written_rx) = std::sync::mpsc::channel();
+    let mock = server
+        .mock("GET", "/streamed-error")
+        .with_status(500)
+        .with_chunked_body(move |writer| {
+            let chunk = [b'a'; STREAM_CHUNK_BYTES];
+            let mut written = 0;
+            let result = loop {
+                if written >= STREAMED_BODY_BYTES {
+                    break Ok(());
+                }
+                if let Err(error) = writer.write_all(&chunk) {
+                    break Err(error);
+                }
+                written += chunk.len();
+            };
+            written_tx.send(written).expect("test awaits the count");
+            result
+        })
+        .create_async()
+        .await;
+    (mock, written_rx)
+}
+
+#[tokio::test]
+async fn test_get_json_error_body_read_stops_at_cap() {
+    let mut server = mockito::Server::new_async().await;
+    let (_mock, written_rx) = streamed_error(&mut server).await;
+
+    let result = get(
+        &http_client(ClientConfig::default()),
+        &server,
+        "streamed-error",
+    )
+    .await;
+
+    match result.unwrap_err() {
+        NHLApiError::ServerError { message, .. } => {
+            let prefix = format!("Request to {}/streamed-error failed: ", server.url());
+            let snippet = message.strip_prefix(&prefix).expect("message prefix");
+            assert_eq!(snippet, "a".repeat(MAX_ERROR_BODY_BYTES));
+        }
+        other => panic!("Expected ServerError, got {other:?}"),
+    }
+    let written = tokio::task::spawn_blocking(move || written_rx.recv_timeout(WRITER_DONE_TIMEOUT))
+        .await
+        .unwrap()
+        .expect("body writer finished");
+    assert!(
+        written < STREAMED_BODY_BYTES,
+        "the client read the whole {STREAMED_BODY_BYTES}-byte body ({written} written)"
+    );
+}
+
+// ===== Query parameters =====
+
+#[tokio::test]
+async fn test_get_json_sends_query_params_in_given_order() {
+    let mut server = mockito::Server::new_async().await;
+    let mock = server
+        .mock("GET", "/ordered")
+        .match_query(mockito::Matcher::Exact(
+            "zeta=1&alpha=2&mu=3&beta=a+b&omega=%26&delta=6&kappa=7&gamma=8".into(),
+        ))
+        .with_status(200)
+        .with_body("{}")
+        .create_async()
+        .await;
+    let params = [
+        ("zeta", "1".to_string()),
+        ("alpha", "2".to_string()),
+        ("mu", "3".to_string()),
+        ("beta", "a b".to_string()),
+        ("omega", "&".to_string()),
+        ("delta", "6".to_string()),
+        ("kappa", "7".to_string()),
+        ("gamma", "8".to_string()),
+    ];
+
+    let result: Result<Empty, NHLApiError> = http_client(ClientConfig::default())
+        .get_json(Endpoint::Custom(server.url()), "ordered", &params)
+        .await;
+
+    assert!(result.is_ok(), "{result:?}");
+    mock.assert_async().await;
+}
+
+#[tokio::test]
+async fn test_get_json_empty_query_params_send_no_query_string() {
+    let mut server = mockito::Server::new_async().await;
+    let mock = server
+        .mock("GET", "/plain")
+        .match_query(mockito::Matcher::Missing)
+        .with_status(200)
+        .with_body("{}")
+        .create_async()
+        .await;
+
+    let result = get(&http_client(ClientConfig::default()), &server, "plain").await;
+
+    assert!(result.is_ok(), "{result:?}");
+    mock.assert_async().await;
 }
 
 // ===== Redirect policy =====

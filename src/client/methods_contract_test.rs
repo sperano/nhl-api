@@ -253,11 +253,9 @@ fn schedule_cases() -> Vec<MethodCase> {
 
 fn search_player_request() -> Request {
     Request {
-        query: Matcher::AllOf(vec![
-            Matcher::UrlEncoded("culture".into(), "en-us".into()),
-            Matcher::UrlEncoded("q".into(), SEARCH_QUERY.into()),
-            Matcher::UrlEncoded("limit".into(), DEFAULT_SEARCH_LIMIT.to_string()),
-        ]),
+        query: Matcher::Exact(format!(
+            "culture=en-us&q={SEARCH_QUERY}&limit={DEFAULT_SEARCH_LIMIT}"
+        )),
         ..request("/api/v1/search/player", SEARCH_RESULTS)
     }
 }

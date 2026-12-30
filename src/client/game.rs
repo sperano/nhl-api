@@ -1,5 +1,3 @@
-use std::collections::HashMap;
-
 use serde::de::DeserializeOwned;
 
 use super::Client;
@@ -20,7 +18,7 @@ impl Client {
             .get_json(
                 Endpoint::ApiWebV1,
                 &format!("gamecenter/{}/{}", game_id, resource),
-                None,
+                &[],
             )
             .await
     }
@@ -66,7 +64,7 @@ impl Client {
             .get_json(
                 Endpoint::ApiWebV1,
                 &format!("wsc/game-story/{}", game_id),
-                None,
+                &[],
             )
             .await
     }
@@ -78,12 +76,13 @@ impl Client {
             "gameId={} and ((duration != '00:00' and typeCode = 517) or typeCode != 517 )",
             game_id
         );
-        let mut params = HashMap::new();
-        params.insert("cayenneExp".to_string(), cayenne_expression);
-        params.insert("exclude".to_string(), "eventDetails".to_string());
+        let params = [
+            ("cayenneExp", cayenne_expression),
+            ("exclude", "eventDetails".to_string()),
+        ];
 
         self.client
-            .get_json(Endpoint::ApiStats, "en/shiftcharts", Some(params))
+            .get_json(Endpoint::ApiStats, "en/shiftcharts", &params)
             .await
     }
 }

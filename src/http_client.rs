@@ -3,7 +3,6 @@ use crate::error::NHLApiError;
 use reqwest::header::{HeaderMap, HeaderValue, ACCEPT, USER_AGENT};
 use reqwest::{Client, Response};
 use std::borrow::Cow;
-use std::collections::HashMap;
 use tracing::debug;
 
 #[derive(Debug, Clone)]
@@ -165,11 +164,8 @@ impl HttpClient {
             return Ok(response);
         }
 
-        // Bounded, best-effort read: a body we can't read (or that's empty)
-        // still yields a usable error, just without the extra detail.
-        let body = response.bytes().await.unwrap_or_default();
-        let truncated_len = body.len().min(MAX_ERROR_BODY_BYTES);
-        let snippet = String::from_utf8_lossy(&body[..truncated_len]);
+        let body = Self::read_capped_body(response).await;
+        let snippet = String::from_utf8_lossy(&body);
 
         Err(Self::error_from_status(
             status.as_u16(),
@@ -178,11 +174,30 @@ impl HttpClient {
         ))
     }
 
+    /// Reads at most `MAX_ERROR_BODY_BYTES` of `response`'s body, chunk by
+    /// chunk, and stops there without reading the rest. Best effort: a read
+    /// error ends the body early, keeping what was read before it.
+    async fn read_capped_body(mut response: Response) -> Vec<u8> {
+        let mut body = Vec::new();
+        while body.len() < MAX_ERROR_BODY_BYTES {
+            let Ok(Some(chunk)) = response.chunk().await else {
+                break;
+            };
+            let take = chunk.len().min(MAX_ERROR_BODY_BYTES - body.len());
+            body.extend_from_slice(&chunk[..take]);
+        }
+        body
+    }
+
+    /// GETs `resource` from `endpoint` and deserializes the JSON body.
+    ///
+    /// `query_params` are appended in the given order; an empty slice sends
+    /// no query string.
     pub async fn get_json<T: serde::de::DeserializeOwned>(
         &self,
         endpoint: Endpoint,
         resource: &str,
-        query_params: Option<HashMap<String, String>>,
+        query_params: &[(&str, String)],
     ) -> Result<T, NHLApiError> {
         let full_url = Self::build_url(&self.base_url(&endpoint), resource);
 
@@ -190,9 +205,9 @@ impl HttpClient {
 
         let mut request = self.client.get(&full_url);
 
-        if let Some(params) = query_params {
-            debug!(params = ?params, "Adding query parameters");
-            request = request.query(&params);
+        if !query_params.is_empty() {
+            debug!(params = ?query_params, "Adding query parameters");
+            request = request.query(query_params);
         }
 
         let response = request.send().await?;
@@ -563,7 +578,7 @@ mod tests {
         // Use Custom endpoint with mock server URL
         let endpoint = Endpoint::Custom(server.url());
         let result: Result<TestResponse, NHLApiError> =
-            http_client.get_json(endpoint, "test/resource", None).await;
+            http_client.get_json(endpoint, "test/resource", &[]).await;
 
         assert!(result.is_ok());
         let response = result.unwrap();
@@ -596,13 +611,11 @@ mod tests {
         let config = ClientConfig::default();
         let http_client = HttpClient::new(config).unwrap();
 
-        let mut params = HashMap::new();
-        params.insert("q".to_string(), "test".to_string());
-        params.insert("limit".to_string(), "10".to_string());
+        let params = [("q", "test".to_string()), ("limit", "10".to_string())];
 
         let endpoint = Endpoint::Custom(server.url());
         let result: Result<TestResponse, NHLApiError> =
-            http_client.get_json(endpoint, "search", Some(params)).await;
+            http_client.get_json(endpoint, "search", &params).await;
 
         assert!(result.is_ok());
         assert_eq!(result.unwrap().count, 5);
@@ -626,12 +639,11 @@ mod tests {
         let config = ClientConfig::default();
         let http_client = HttpClient::new(config).unwrap();
 
-        let mut params = HashMap::new();
-        params.insert("q".to_string(), "test".to_string());
+        let params = [("q", "test".to_string())];
 
         let endpoint = Endpoint::Custom(server.url());
         let result: Result<TestResponse, NHLApiError> =
-            http_client.get_json(endpoint, "search", Some(params)).await;
+            http_client.get_json(endpoint, "search", &params).await;
 
         match result.unwrap_err() {
             NHLApiError::ResourceNotFound { message, .. } => {
@@ -664,7 +676,7 @@ mod tests {
 
         let endpoint = Endpoint::Custom(server.url());
         let result: Result<TestResponse, NHLApiError> =
-            http_client.get_json(endpoint, "missing", None).await;
+            http_client.get_json(endpoint, "missing", &[]).await;
 
         assert!(result.is_err());
         match result.unwrap_err() {
@@ -705,7 +717,7 @@ mod tests {
 
         let endpoint = Endpoint::Custom(server.url());
         let result: Result<TestResponse, NHLApiError> =
-            http_client.get_json(endpoint, "missing-player", None).await;
+            http_client.get_json(endpoint, "missing-player", &[]).await;
 
         match result.unwrap_err() {
             NHLApiError::ResourceNotFound { message, .. } => {
@@ -743,7 +755,7 @@ mod tests {
 
         let endpoint = Endpoint::Custom(server.url());
         let result: Result<TestResponse, NHLApiError> =
-            http_client.get_json(endpoint, "huge-error", None).await;
+            http_client.get_json(endpoint, "huge-error", &[]).await;
 
         match result.unwrap_err() {
             NHLApiError::BadRequest { message, .. } => {
@@ -783,7 +795,7 @@ mod tests {
 
         let endpoint = Endpoint::Custom(server.url());
         let result: Result<TestResponse, NHLApiError> =
-            http_client.get_json(endpoint, "bad-json", None).await;
+            http_client.get_json(endpoint, "bad-json", &[]).await;
 
         // Should fail during deserialization, and the wrapped error carries
         // the request URL (so callers can tell which endpoint misbehaved).
@@ -818,7 +830,7 @@ mod tests {
 
         let endpoint = Endpoint::Custom(server.url());
         let result: Result<TestResponse, NHLApiError> =
-            http_client.get_json(endpoint, "error", None).await;
+            http_client.get_json(endpoint, "error", &[]).await;
 
         assert!(result.is_err());
         match result.unwrap_err() {
@@ -848,7 +860,7 @@ mod tests {
 
         let endpoint = Endpoint::Custom(server.url());
         let result: Result<TestResponse, NHLApiError> =
-            http_client.get_json(endpoint, "rate-limited", None).await;
+            http_client.get_json(endpoint, "rate-limited", &[]).await;
 
         assert!(result.is_err());
         match result.unwrap_err() {
@@ -878,7 +890,7 @@ mod tests {
 
         let endpoint = Endpoint::Custom(server.url());
         let result: Result<TestResponse, NHLApiError> =
-            http_client.get_json(endpoint, "forbidden", None).await;
+            http_client.get_json(endpoint, "forbidden", &[]).await;
 
         let error = result.unwrap_err();
         assert_eq!(error.status_code(), Some(403));
@@ -967,7 +979,7 @@ mod tests {
         let http_client = HttpClient::new(ClientConfig::default()).unwrap();
         let endpoint = Endpoint::Custom(server.url());
         let result: Result<TestResponse, NHLApiError> =
-            http_client.get_json(endpoint, "ua", None).await;
+            http_client.get_json(endpoint, "ua", &[]).await;
 
         assert!(result.is_ok(), "default User-Agent header should match");
     }
@@ -994,7 +1006,7 @@ mod tests {
         let http_client = HttpClient::new(config).unwrap();
         let endpoint = Endpoint::Custom(server.url());
         let result: Result<TestResponse, NHLApiError> =
-            http_client.get_json(endpoint, "ua", None).await;
+            http_client.get_json(endpoint, "ua", &[]).await;
 
         assert!(result.is_ok(), "custom User-Agent header should match");
     }
@@ -1018,7 +1030,7 @@ mod tests {
         let http_client = HttpClient::new(ClientConfig::default()).unwrap();
         let endpoint = Endpoint::Custom(server.url());
         let result: Result<TestResponse, NHLApiError> =
-            http_client.get_json(endpoint, "accept", None).await;
+            http_client.get_json(endpoint, "accept", &[]).await;
 
         assert!(
             result.is_ok(),
@@ -1059,7 +1071,7 @@ mod tests {
         let http_client = HttpClient::new(config).unwrap();
         let endpoint = Endpoint::Custom(server.url());
         let result: Result<TestResponse, NHLApiError> =
-            http_client.get_json(endpoint, "injected", None).await;
+            http_client.get_json(endpoint, "injected", &[]).await;
 
         assert!(
             result.is_ok(),
