@@ -34,7 +34,8 @@ All notable changes to this project are documented in this file.
   (chrono's `serde` feature is now enabled):
   - `YYYY-MM-DD` dates are `chrono::NaiveDate`: every `game_date` (also `Option` on
     `ScheduleGame` and the `*Summary` rows), every `birth_date` (`RosterPlayer`,
-    `PlayerLanding`, Edge players), `GameDay.date`, `DailySchedule.date`/`next_start_date`/
+    `PlayerLanding`; `Option<NaiveDate>` on the Edge players, since the Edge landing
+    leaderboards omit it), `GameDay.date`, `DailySchedule.date`/`next_start_date`/
     `previous_start_date`, `WeeklyScheduleResponse` and `ScheduleCalendar` start dates,
     `ScheduleCalendar.end_date`, `DailyScores` `prev_date`/`current_date`/`next_date`, and
     `SeasonInfo.standings_start`/`standings_end`.

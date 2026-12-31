@@ -188,7 +188,8 @@ The codebase follows a clean layered architecture:
   `TeamAbbrev` (compares with `&str`). They stay `String` where the value is not one team or one
   date: conference/division/series/round/rank/league abbrevs, `teamAbbrevs` (comma-separated),
   `YYYY-MM` months, IANA zones, `MM:SS` clocks, `dayAbbrev`, and Edge abbrevs (`TeamAbbrev` has no
-  `Default`; Edge dates are `NaiveDate`, defaulting to 1970-01-01). Localized abbrevs
+  `Default`; Edge `gameDate` is `NaiveDate`, defaulting to 1970-01-01; Edge `birthDate` is
+  `Option<NaiveDate>`, absent from the landing leaderboards). Localized abbrevs
   (`Standing.team_abbrev`, matchup leaders) stay `LocalizedString`
 
 **Error Handling (`error.rs`)**
@@ -326,8 +327,9 @@ produced yet:
   contract test reports dropped fields via `serde_ignored`, so it cannot see fields the API never
   sends, nor fields inside values deserialized through `serde_json::Value` or an untagged enum
   (`GameLog` entries, `ThreeStar.name`). It also re-serializes every recorded case and checks
-  that the strings at the typed keys (`TYPED_KEYS` in `tests/contract.rs`) come back unchanged;
-  add a key there when you type a new field. Unit tests in `src/` may `include_str!` the same
+  that the strings at the typed keys (`TYPED_KEYS` in `tests/contract.rs`) come back unchanged,
+  that none the type models is dropped, and that none is filled in where the response has none
+  (known mismodellings in `KNOWN_UNRECORDED`); add a key there when you type a new field. Unit tests in `src/` may `include_str!` the same
   files, and build typed expected values with `src/test_support.rs` (`date`, `utc`, `abbrev`, ...).
 - **Live tests are `#[ignore]`d** so plain `cargo test` needs no network:
   - Live sweep, every `Client` method against the matrix, prints `ok`/`known`/`FAIL`/`FIXED`

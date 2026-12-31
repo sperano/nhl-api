@@ -170,7 +170,9 @@ pub struct EdgeSkaterPlayer {
     pub id: i32,
     pub first_name: LocalizedString,
     pub last_name: LocalizedString,
-    pub birth_date: NaiveDate,
+    /// Genuinely nullable: the `*_landing` leaderboards omit it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub birth_date: Option<NaiveDate>,
     pub shoots_catches: String,
     pub sweater_number: i32,
     pub position: String,
@@ -190,7 +192,9 @@ pub struct EdgeGoaliePlayer {
     pub id: i32,
     pub first_name: LocalizedString,
     pub last_name: LocalizedString,
-    pub birth_date: NaiveDate,
+    /// Genuinely nullable: the `*_landing` leaderboards omit it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub birth_date: Option<NaiveDate>,
     pub shoots_catches: String,
     pub sweater_number: i32,
     pub slug: String,

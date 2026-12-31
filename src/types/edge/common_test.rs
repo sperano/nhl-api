@@ -339,7 +339,7 @@ fn test_edge_skater_player_round_trip() {
         last_name: LocalizedString {
             default: "McDavid".to_string(),
         },
-        birth_date: date("1997-01-13"),
+        birth_date: Some(date("1997-01-13")),
         shoots_catches: "L".to_string(),
         sweater_number: 97,
         position: "C".to_string(),
@@ -363,7 +363,7 @@ fn test_edge_goalie_player_round_trip() {
         last_name: LocalizedString {
             default: "Skinner".to_string(),
         },
-        birth_date: date("1998-11-01"),
+        birth_date: Some(date("1998-11-01")),
         shoots_catches: "L".to_string(),
         sweater_number: 74,
         slug: "stuart-skinner".to_string(),

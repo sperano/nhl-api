@@ -7,7 +7,7 @@ use crate::types::{
     DailySchedule, DailyScores, ScheduleCalendar, TeamMonthScheduleResponse, TeamScheduleResponse,
     WeeklyScheduleResponse,
 };
-use chrono::NaiveDate;
+use chrono::{NaiveDate, Utc};
 
 impl Client {
     async fn fetch_weekly_schedule(
@@ -49,9 +49,24 @@ impl Client {
         &self,
         date: Option<GameDate>,
     ) -> Result<DailySchedule, NHLApiError> {
-        let date = date.unwrap_or(GameDate::today());
+        self.daily_schedule_as_of(date, Utc::now().date_naive())
+            .await
+    }
+
+    /// [`Client::daily_schedule`] with `today` standing in for the clock: `None`
+    /// requests `today`, and [`GameDate::Now`] picks `today` out of the week.
+    async fn daily_schedule_as_of(
+        &self,
+        date: Option<GameDate>,
+        today: NaiveDate,
+    ) -> Result<DailySchedule, NHLApiError> {
+        let date = date.unwrap_or(GameDate::Date(today));
         let schedule_data = self.fetch_weekly_schedule(&date.to_api_string()).await?;
-        Ok(Self::extract_daily_schedule(schedule_data, date.as_date()))
+        let day = match date {
+            GameDate::Now => today,
+            GameDate::Date(day) => day,
+        };
+        Ok(Self::extract_daily_schedule(schedule_data, day))
     }
 
     /// Gets NHL schedule for a week starting from the specified date.
@@ -195,3 +210,7 @@ impl Client {
             .await
     }
 }
+
+#[cfg(test)]
+#[path = "schedule_test.rs"]
+mod tests;
