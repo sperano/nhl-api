@@ -1,4 +1,5 @@
 use super::*;
+use crate::test_support::{abbrev, date};
 use crate::types::StatsPage;
 
 const SKATER_CURRENT: &str =
@@ -126,10 +127,10 @@ fn test_skater_summary_by_game_row_has_game_fields() {
 
     let bastian = skater(&page, "Bastian");
     assert_eq!(bastian.game_id, Some(GameId::new(OPENER_GAME_ID)));
-    assert_eq!(bastian.game_date.as_deref(), Some(OPENER_DATE));
+    assert_eq!(bastian.game_date, Some(date(OPENER_DATE)));
     assert_eq!(bastian.home_road, Some(HomeRoad::Road));
-    assert_eq!(bastian.opponent_team_abbrev.as_deref(), Some("BUF"));
-    assert_eq!(bastian.team_abbrev.as_deref(), Some("NJD"));
+    assert_eq!(bastian.opponent_team_abbrev, Some(abbrev("BUF")));
+    assert_eq!(bastian.team_abbrev, Some(abbrev("NJD")));
     assert_eq!(bastian.season_id, None);
     assert_eq!(bastian.team_abbrevs, None);
     assert_eq!(bastian.games_played, 1);
@@ -238,9 +239,9 @@ fn test_goalie_summary_by_game_row_has_game_fields() {
 
     let markstrom = goalie(&page, "Markstrom");
     assert_eq!(markstrom.game_id, Some(GameId::new(OPENER_GAME_ID)));
-    assert_eq!(markstrom.game_date.as_deref(), Some(OPENER_DATE));
+    assert_eq!(markstrom.game_date, Some(date(OPENER_DATE)));
     assert_eq!(markstrom.home_road, Some(HomeRoad::Road));
-    assert_eq!(markstrom.team_abbrev.as_deref(), Some("NJD"));
+    assert_eq!(markstrom.team_abbrev, Some(abbrev("NJD")));
     assert_eq!(markstrom.season_id, None);
     assert_eq!(markstrom.team_abbrevs, None);
 }
@@ -339,9 +340,9 @@ fn test_team_summary_by_game_row_has_game_fields() {
         .find(|t| t.team_full_name.as_deref() == Some("New Jersey Devils"))
         .unwrap();
     assert_eq!(devils.game_id, Some(GameId::new(OPENER_GAME_ID)));
-    assert_eq!(devils.game_date.as_deref(), Some(OPENER_DATE));
+    assert_eq!(devils.game_date, Some(date(OPENER_DATE)));
     assert_eq!(devils.home_road, Some(HomeRoad::Road));
-    assert_eq!(devils.opponent_team_abbrev.as_deref(), Some("BUF"));
+    assert_eq!(devils.opponent_team_abbrev, Some(abbrev("BUF")));
     assert_eq!(devils.season_id, None);
     assert_eq!(devils.goals_for, 4);
 }

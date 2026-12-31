@@ -3,6 +3,7 @@
 //! and checks the exact path, base path and query it requests. The Edge
 //! methods have their own table in `edge_contract_test.rs`.
 
+use crate::test_support::date as naive_date;
 use std::future::Future;
 use std::pin::Pin;
 
@@ -426,7 +427,7 @@ async fn test_daily_schedule_extracts_requested_day_from_week() {
     let expected_day = week
         .game_week
         .iter()
-        .find(|day| day.date == "2026-10-22")
+        .find(|day| day.date == naive_date("2026-10-22"))
         .unwrap();
 
     let client = Client::with_origin_override(server.url());
@@ -434,7 +435,7 @@ async fn test_daily_schedule_extracts_requested_day_from_week() {
     let schedule = client.daily_schedule(Some(date)).await.unwrap();
 
     mock.assert_async().await;
-    assert_eq!(schedule.date, "2026-10-22");
+    assert_eq!(schedule.date, naive_date("2026-10-22"));
     assert_eq!(schedule.games, expected_day.games);
     assert_eq!(schedule.number_of_games, expected_day.games.len());
     assert_eq!(schedule.next_start_date, week.next_start_date);
@@ -451,7 +452,7 @@ async fn test_daily_schedule_day_missing_from_week_has_no_games() {
     let schedule = client.daily_schedule(Some(date)).await.unwrap();
 
     mock.assert_async().await;
-    assert_eq!(schedule.date, "2026-10-28");
+    assert_eq!(schedule.date, naive_date("2026-10-28"));
     assert!(schedule.games.is_empty());
     assert_eq!(schedule.number_of_games, 0);
 }

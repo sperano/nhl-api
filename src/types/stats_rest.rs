@@ -2,6 +2,7 @@
 //! paging envelope, glossary, countries, season rules, draft rounds and the
 //! report configuration. Summary report rows are in [`super::stats_summary`].
 
+use chrono::NaiveDateTime;
 use std::collections::BTreeMap;
 use std::fmt;
 
@@ -66,7 +67,8 @@ pub struct GlossaryEntry {
     pub first_season_for_stat: Option<Season>,
     pub full_name: String,
     pub language_code: String,
-    pub last_updated: String,
+    /// Zone-less, as the API sends it (e.g. `2019-11-11T13:33:12`).
+    pub last_updated: NaiveDateTime,
 }
 
 impl fmt::Display for GlossaryEntry {
@@ -116,7 +118,9 @@ pub struct SeasonRules {
     pub conferences_in_use: bool,
     #[serde(deserialize_with = "int_flag")]
     pub divisions_in_use: bool,
-    pub end_date: String,
+    /// Zone-less, as the API sends it (e.g. `2025-06-17T00:00:00`), like the
+    /// other dates of this struct.
+    pub end_date: NaiveDateTime,
     #[serde(deserialize_with = "int_flag")]
     pub entry_draft_in_use: bool,
     /// The display form, e.g. `"2024-25"`.
@@ -135,12 +139,12 @@ pub struct SeasonRules {
         default,
         skip_serializing_if = "Option::is_none"
     )]
-    pub preseason_startdate: Option<String>,
-    pub regular_season_end_date: String,
+    pub preseason_startdate: Option<NaiveDateTime>,
+    pub regular_season_end_date: NaiveDateTime,
     #[serde(deserialize_with = "int_flag")]
     pub row_in_use: bool,
     pub season_ordinal: i32,
-    pub start_date: String,
+    pub start_date: NaiveDateTime,
     #[serde(deserialize_with = "int_flag")]
     pub supplemental_draft_in_use: bool,
     #[serde(deserialize_with = "int_flag")]

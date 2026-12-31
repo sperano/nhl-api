@@ -1,4 +1,5 @@
 use super::*;
+use crate::test_support::date;
 use crate::types::GameState;
 
 const MONTH_FIRST: &str =
@@ -33,13 +34,12 @@ fn test_team_month_schedule_modern() {
     assert_eq!(month.current_month, "2026-10");
     assert_eq!(month.next_month.as_deref(), Some("2026-11"));
     assert_eq!(month.club_timezone, "America/Montreal");
-    assert_eq!(month.club_utc_offset, "-04:00");
+    assert_eq!(month.club_utc_offset.to_string(), "-04:00");
     assert_eq!(month.games.len(), 13);
-    assert!(month.games.iter().all(|game| game
-        .game_date
-        .as_deref()
-        .unwrap()
-        .starts_with("2026-10")));
+    assert!(month
+        .games
+        .iter()
+        .all(|game| game.game_date.unwrap().format("%Y-%m").to_string() == "2026-10"));
 }
 
 #[test]
@@ -74,10 +74,10 @@ fn test_team_month_schedule_lockout_skips_to_months_with_games() {
 #[test]
 fn test_schedule_calendar_modern_week() {
     let calendar = calendar(CALENDAR_MODERN);
-    assert_eq!(calendar.start_date, "2026-10-21");
-    assert_eq!(calendar.end_date, "2026-10-27");
-    assert_eq!(calendar.previous_start_date.as_deref(), Some("2026-10-14"));
-    assert_eq!(calendar.next_start_date.as_deref(), Some("2026-10-28"));
+    assert_eq!(calendar.start_date, date("2026-10-21"));
+    assert_eq!(calendar.end_date, date("2026-10-27"));
+    assert_eq!(calendar.previous_start_date, Some(date("2026-10-14")));
+    assert_eq!(calendar.next_start_date, Some(date("2026-10-28")));
     assert_eq!(calendar.teams.len(), TEAMS_IN_2026_27);
 
     let canadiens = calendar
@@ -94,12 +94,12 @@ fn test_schedule_calendar_modern_week() {
 fn test_schedule_calendar_first_and_newest_weeks() {
     let first = calendar(CALENDAR_FIRST);
     assert_eq!(first.previous_start_date, None);
-    assert_eq!(first.next_start_date.as_deref(), Some("1917-12-26"));
+    assert_eq!(first.next_start_date, Some(date("1917-12-26")));
     assert_eq!(first.teams.len(), 4);
 
     let newest = calendar(CALENDAR_NEWEST);
     assert_eq!(newest.next_start_date, None);
-    assert_eq!(newest.previous_start_date.as_deref(), Some("2027-04-06"));
+    assert_eq!(newest.previous_start_date, Some(date("2027-04-06")));
 }
 
 #[test]

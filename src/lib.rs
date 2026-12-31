@@ -42,6 +42,8 @@ mod http_client;
 mod ids;
 mod stats_query;
 mod team_abbrev;
+#[cfg(test)]
+mod test_support;
 mod types;
 
 // Client

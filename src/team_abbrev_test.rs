@@ -59,3 +59,14 @@ fn test_team_abbrev_deserialize_rejects_invalid() {
     let err = serde_json::from_str::<TeamAbbrev>(r#""M/T""#).unwrap_err();
     assert!(err.to_string().contains("invalid team abbreviation"));
 }
+
+#[test]
+fn test_team_abbrev_compares_with_str_both_ways() {
+    let abbrev = TeamAbbrev::new("mtl").unwrap();
+    assert_eq!(abbrev, "MTL");
+    assert_eq!(abbrev, *"MTL");
+    assert_eq!("MTL", abbrev);
+    assert_eq!(*"MTL", abbrev);
+    assert_ne!(abbrev, "mtl");
+    assert_ne!("BOS", abbrev);
+}

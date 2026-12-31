@@ -23,6 +23,10 @@
 //!   always sends;
 //! - uses `Option<T>` **only** for the genuinely-nullable fields listed below.
 //!
+//! Dates (`gameDate`, `birthDate`) are `chrono::NaiveDate`, whose default is
+//! 1970-01-01. Team abbreviations stay `String`: `TeamAbbrev` has no empty
+//! value, so it cannot be a `Default` field.
+//!
 //! ## Rule 2 — plain scalar counts must round-trip a legitimate `0`
 //!
 //! A count that is legitimately `0` has to serialize back out as `0`, not be

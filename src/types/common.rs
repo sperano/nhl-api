@@ -9,10 +9,6 @@ use super::enums::{empty_string_as_none, Handedness, Position};
 /// Number of inches in a foot, used by [`RosterPlayer::height_feet_inches`].
 const INCHES_PER_FOOT: i32 = 12;
 
-/// `chrono` format string matching the NHL API's `birthDate` field
-/// (e.g. `"1997-01-13"`).
-const BIRTH_DATE_FORMAT: &str = "%Y-%m-%d";
-
 /// Localized string (NHL API returns {default: "value"})
 ///
 /// `default` is `#[serde(default)]` so a localized object that omits the
@@ -140,7 +136,7 @@ pub struct RosterPlayer {
     #[serde(rename = "weightInKilograms")]
     pub weight_in_kilograms: i32,
     #[serde(rename = "birthDate")]
-    pub birth_date: String,
+    pub birth_date: NaiveDate,
     #[serde(rename = "birthCity")]
     pub birth_city: LocalizedString,
     #[serde(rename = "birthCountry")]
@@ -194,12 +190,12 @@ impl RosterPlayer {
         format!("{feet}'{inches}\"")
     }
 
-    /// The player's age in whole years as of `on`, or `None` if `birth_date`
-    /// isn't a parseable `YYYY-MM-DD` date. Takes the reference date as a
+    /// The player's age in whole years as of `on`, or `None` if `on` is before
+    /// `birth_date`. Takes the reference date as a
     /// parameter (rather than reading the wall clock internally) so the
     /// calculation stays pure and testable.
     pub fn age(&self, on: NaiveDate) -> Option<u32> {
-        let birth_date = NaiveDate::parse_from_str(&self.birth_date, BIRTH_DATE_FORMAT).ok()?;
+        let birth_date = self.birth_date;
         let mut years = on.year() - birth_date.year();
         if (on.month(), on.day()) < (birth_date.month(), birth_date.day()) {
             years -= 1;

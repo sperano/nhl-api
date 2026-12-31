@@ -30,9 +30,41 @@ All notable changes to this project are documented in this file.
   serialized). The API omits `faceoffWinningPctg` for a skater who took no faceoffs (all
   defensemen and some wingers), so `boxscore()` failed with
   `missing field 'faceoffWinningPctg'` for such games.
+- Date/time and team-abbreviation fields of the response structs are typed instead of `String`
+  (chrono's `serde` feature is now enabled):
+  - `YYYY-MM-DD` dates are `chrono::NaiveDate`: every `game_date` (also `Option` on
+    `ScheduleGame` and the `*Summary` rows), every `birth_date` (`RosterPlayer`,
+    `PlayerLanding`, Edge players), `GameDay.date`, `DailySchedule.date`/`next_start_date`/
+    `previous_start_date`, `WeeklyScheduleResponse` and `ScheduleCalendar` start dates,
+    `ScheduleCalendar.end_date`, `DailyScores` `prev_date`/`current_date`/`next_date`, and
+    `SeasonInfo.standings_start`/`standings_end`.
+  - `start_time_utc` is `DateTime<Utc>`; `eastern_utc_offset`, `venue_utc_offset` and
+    `club_utc_offset` are `chrono::FixedOffset`.
+  - `SeasonRules` `start_date`/`end_date`/`regular_season_end_date`/`preseason_startdate` and
+    `GlossaryEntry.last_updated` are `NaiveDateTime` (the stats API sends them without a zone).
+  - One team's abbreviation is `TeamAbbrev`: team `abbrev` in boxscore, game-center, schedule,
+    calendar and playoff types; `team_abbrev`/`opponent_abbrev` in game logs;
+    `team_abbrev`/`opponent_team_abbrev` in `*Summary` rows; `ShiftEntry.team_abbrev`;
+    `ThreeStar.team_abbrev`; `DraftDetails.team_abbrev`; `PlayerLanding.current_team_abbrev`;
+    `PlayerSearchResult.team_abbrev`. `TeamAbbrev` now compares with `&str` and `str`.
+  - `GameLog::game_date()` returns `NaiveDate`; `GameLog::team_abbrev()`/`opponent_abbrev()`
+    return `&TeamAbbrev`. `RosterPlayer::age()` is `None` only when `on` is before the birth date.
+  - Unchanged (`String`): conference, division, series, round, rank and league abbreviations,
+    `teamAbbrevs` (a comma-separated list), `YYYY-MM` months, time-zone names, `MM:SS` clocks,
+    and the Edge team abbreviations (Edge structs must default, and a `TeamAbbrev` has none).
+  - Serialized JSON is unchanged. A malformed value now fails deserialization instead of
+    passing through. `fixtures` constructors use `FIXTURE_TEAM_ABBREV` (`"TBD"`), the Unix epoch
+    and a UTC offset where they used empty strings.
+
+  Migrating: `Display` gives the API's form (`date.to_string()` is `"2024-10-08"`,
+  `abbrev.to_string()` is `"MTL"`; `abbrev.as_str()` borrows it); compare with
+  `NaiveDate::from_ymd_opt(..)` or `"2024-10-08".parse::<NaiveDate>()` instead of a string, and
+  `abbrev == "MTL"` still works; use the chrono values directly instead of parsing.
 
 ### Fixes
 
+- `daily_schedule(Some(GameDate::Now))` returns today's (UTC) games from the week; it compared
+  each day with the string `"now"` and so always returned no games.
 - A non-2xx response body is read only up to `MAX_ERROR_BODY_BYTES` (4096) for the error
   message; the rest is never read, instead of buffering the whole body first.
 - `GameType` no longer truncates out-of-range JSON integers: `4294967298` (2^32 + 2) used to

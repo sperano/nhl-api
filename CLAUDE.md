@@ -180,6 +180,16 @@ The codebase follows a clean layered architecture:
 - Types handle API evolution with `Option<T>` for fields that may not exist in all API versions
 - ID fields use the typed newtypes (`GameId`/`PlayerId`/`TeamId`) rather than raw `i64` throughout
   response structs; season-id fields use `Season` rather than raw `i32`/`String`
+- Date/time and team-code fields are typed: `YYYY-MM-DD` dates (`gameDate`, `birthDate`, schedule
+  and standings dates) `chrono::NaiveDate`; `startTimeUTC` `DateTime<Utc>`; the stats/rest
+  zone-less `YYYY-MM-DDTHH:MM:SS` (`SeasonRules` dates, `GlossaryEntry.last_updated`)
+  `NaiveDateTime`; `*UTCOffset` `chrono::FixedOffset` via `#[serde(with =
+  "crate::types::utc_offset")]` (chrono's serde has no impl for it); a single team's code
+  `TeamAbbrev` (compares with `&str`). They stay `String` where the value is not one team or one
+  date: conference/division/series/round/rank/league abbrevs, `teamAbbrevs` (comma-separated),
+  `YYYY-MM` months, IANA zones, `MM:SS` clocks, `dayAbbrev`, and Edge abbrevs (`TeamAbbrev` has no
+  `Default`; Edge dates are `NaiveDate`, defaulting to 1970-01-01). Localized abbrevs
+  (`Standing.team_abbrev`, matchup leaders) stay `LocalizedString`
 
 **Error Handling (`error.rs`)**
 - Custom error types: `NHLApiError` enum with variants for different HTTP status codes
@@ -257,8 +267,8 @@ The NHL API returns different data structures based on context:
 **Schedule Endpoint**: The `/schedule/{date}` endpoint returns a weekly schedule where:
 - The response is a `WeeklyScheduleResponse` with a `gameWeek` array
 - Individual game objects do NOT include `gameDate` field (date is at parent `GameDay` level)
-- The `ScheduleGame.game_date` field is `Option<String>` to handle this
-- `WeeklyScheduleResponse.previous_start_date`/`next_start_date` are `Option<String>`: the first
+- The `ScheduleGame.game_date` field is `Option<NaiveDate>` to handle this
+- `WeeklyScheduleResponse.previous_start_date`/`next_start_date` are `Option<NaiveDate>`: the first
   week on record (1917-12-19) has no `previousStartDate`, the newest one no `nextStartDate`
 - `ScheduleGame`/`GameScore` carry `game_schedule_state: GameScheduleState`; a cancelled game
   (e.g. 2022010034, `CNCL`) keeps `gameState: FUT`, so check `is_playable()` before treating a
@@ -315,7 +325,10 @@ produced yet:
   whole section the endpoint exists to return; delete a path there when you fix its type. The
   contract test reports dropped fields via `serde_ignored`, so it cannot see fields the API never
   sends, nor fields inside values deserialized through `serde_json::Value` or an untagged enum
-  (`GameLog` entries, `ThreeStar.name`). Unit tests in `src/` may `include_str!` the same files.
+  (`GameLog` entries, `ThreeStar.name`). It also re-serializes every recorded case and checks
+  that the strings at the typed keys (`TYPED_KEYS` in `tests/contract.rs`) come back unchanged;
+  add a key there when you type a new field. Unit tests in `src/` may `include_str!` the same
+  files, and build typed expected values with `src/test_support.rs` (`date`, `utc`, `abbrev`, ...).
 - **Live tests are `#[ignore]`d** so plain `cargo test` needs no network:
   - Live sweep, every `Client` method against the matrix, prints `ok`/`known`/`FAIL`/`FIXED`
     per case: `cargo nextest run --test live_sweep --run-ignored only live_sweep --no-capture`
@@ -341,7 +354,7 @@ produced yet:
 - `fixtures` cargo feature (off by default): `src/fixtures.rs`, gated behind
   `#[cfg(feature = "fixtures")]`, exposes minimum-valid constructors (`boxscore()`, `play_by_play()`,
   `game_story()`, `shift_chart()`, `season_series_matchup()`) that round-trip through
-  `serde_json` — for downstream consumers' own tests, not part of the core API surface. Run
+  `serde_json` (team abbreviations `FIXTURE_TEAM_ABBREV`, dates the Unix epoch, offsets UTC) — for downstream consumers' own tests, not part of the core API surface. Run
   `cargo test --features fixtures` to exercise it.
 
 ### Serde Patterns

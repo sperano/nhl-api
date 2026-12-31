@@ -1,9 +1,12 @@
 use super::*;
+use crate::team_abbrev::TeamAbbrev;
+use crate::test_support::{date, utc};
+use chrono::{DateTime, NaiveDate, Utc};
 
 /// Builder for creating test `ScheduleTeam` instances
 struct TeamBuilder {
     id: i64,
-    abbrev: String,
+    abbrev: TeamAbbrev,
     place_name: Option<LocalizedString>,
     logo: String,
     score: Option<i32>,
@@ -13,7 +16,7 @@ impl TeamBuilder {
     fn new(abbrev: &str) -> Self {
         Self {
             id: 1,
-            abbrev: abbrev.to_string(),
+            abbrev: crate::test_support::abbrev(abbrev),
             place_name: None,
             logo: format!("https://assets.nhle.com/logos/nhl/svg/{abbrev}_light.svg"),
             score: None,
@@ -46,8 +49,8 @@ impl TeamBuilder {
 struct ScheduleGameBuilder {
     id: i64,
     game_type: GameType,
-    game_date: Option<String>,
-    start_time_utc: String,
+    game_date: Option<NaiveDate>,
+    start_time_utc: DateTime<Utc>,
     away_team: ScheduleTeam,
     home_team: ScheduleTeam,
     game_state: GameState,
@@ -59,7 +62,7 @@ impl ScheduleGameBuilder {
             id: 2023020001,
             game_type: GameType::RegularSeason,
             game_date: None,
-            start_time_utc: "23:00:00Z".to_string(),
+            start_time_utc: utc("2024-10-19T23:00:00Z"),
             away_team: TeamBuilder::new(away_abbrev).id(7).build(),
             home_team: TeamBuilder::new(home_abbrev).id(10).build(),
             game_state: GameState::Future,
@@ -73,7 +76,7 @@ impl ScheduleGameBuilder {
     }
 
     fn game_date(mut self, date: &str) -> Self {
-        self.game_date = Some(date.to_string());
+        self.game_date = Some(crate::test_support::date(date));
         self
     }
 
@@ -165,9 +168,9 @@ impl GameScoreBuilder {
 #[test]
 fn test_daily_schedule_with_no_games() {
     let schedule = DailySchedule {
-        next_start_date: Some("2024-10-20".to_string()),
-        previous_start_date: Some("2024-10-18".to_string()),
-        date: "2024-10-19".to_string(),
+        next_start_date: Some(date("2024-10-20")),
+        previous_start_date: Some(date("2024-10-18")),
+        date: date("2024-10-19"),
         games: vec![],
         number_of_games: 0,
     };
@@ -186,7 +189,7 @@ fn test_daily_scores_deserialization() {
     }"#;
 
     let scores: DailyScores = serde_json::from_str(json).unwrap();
-    assert_eq!(scores.current_date, "2024-10-19");
+    assert_eq!(scores.current_date, date("2024-10-19"));
     assert_eq!(scores.games.len(), 0);
 }
 
@@ -211,7 +214,7 @@ fn test_schedule_game_deserialization_without_game_date() {
     let json = r#"{
         "id": 2024020001,
         "gameType": 2,
-        "startTimeUTC": "23:00:00Z",
+        "startTimeUTC": "2024-10-08T23:00:00Z",
         "awayTeam": {
             "id": 7,
             "abbrev": "BUF",
@@ -240,7 +243,7 @@ fn test_schedule_game_ids_deserialize_from_numeric_strings() {
     let json = r#"{
         "id": "2024020001",
         "gameType": 2,
-        "startTimeUTC": "23:00:00Z",
+        "startTimeUTC": "2024-10-08T23:00:00Z",
         "awayTeam": {
             "id": "7",
             "abbrev": "BUF",
@@ -337,7 +340,7 @@ fn test_weekly_schedule_first_week_has_no_previous_start_date() {
     let week = weekly(WEEKLY_FIRST);
 
     assert_eq!(week.previous_start_date, None);
-    assert_eq!(week.next_start_date.as_deref(), Some("1917-12-26"));
+    assert_eq!(week.next_start_date, Some(date("1917-12-26")));
     assert_eq!(week.game_week.len(), DAYS_PER_WEEK);
     assert_eq!(week_games(&week).count(), 4);
 }
@@ -347,7 +350,7 @@ fn test_weekly_schedule_newest_week_has_no_next_start_date() {
     let week = weekly(WEEKLY_NEWEST);
 
     assert_eq!(week.next_start_date, None);
-    assert_eq!(week.previous_start_date.as_deref(), Some("2027-04-06"));
+    assert_eq!(week.previous_start_date, Some(date("2027-04-06")));
     assert_eq!(week_games(&week).count(), 0);
 }
 
@@ -355,10 +358,10 @@ fn test_weekly_schedule_newest_week_has_no_next_start_date() {
 fn test_weekly_schedule_modern_week_has_both_start_dates() {
     let week = weekly(WEEKLY_MODERN);
 
-    assert_eq!(week.previous_start_date.as_deref(), Some("2026-10-14"));
-    assert_eq!(week.next_start_date.as_deref(), Some("2026-10-28"));
+    assert_eq!(week.previous_start_date, Some(date("2026-10-14")));
+    assert_eq!(week.next_start_date, Some(date("2026-10-28")));
     assert_eq!(week.game_week.len(), DAYS_PER_WEEK);
-    assert_eq!(week.game_week[0].date, "2026-10-21");
+    assert_eq!(week.game_week[0].date, date("2026-10-21"));
     assert!(week_games(&week).all(|game| game.game_schedule_state == GameScheduleState::Ok));
 }
 
@@ -413,7 +416,7 @@ fn test_game_day_deserialization() {
     }"#;
 
     let day: GameDay = serde_json::from_str(json).unwrap();
-    assert_eq!(day.date, "2026-10-21");
+    assert_eq!(day.date, date("2026-10-21"));
     assert!(day.games.is_empty());
 }
 
@@ -422,7 +425,7 @@ fn test_game_day_deserialization_from_recorded_week() {
     let week: serde_json::Value = serde_json::from_str(WEEKLY_MODERN).unwrap();
     let day: GameDay = serde_json::from_value(week["gameWeek"][0].clone()).unwrap();
 
-    assert_eq!(day.date, "2026-10-21");
+    assert_eq!(day.date, date("2026-10-21"));
     assert!(!day.games.is_empty());
     assert!(day.games.iter().all(|game| game.game_date.is_none()));
 }
@@ -454,4 +457,44 @@ fn test_team_schedule_response_1925_season() {
         .games
         .iter()
         .all(|game| game.game_schedule_state == GameScheduleState::Ok));
+}
+
+/// A `ScheduleGame` with one top-level field replaced, deserialized.
+fn schedule_game_with(
+    key: &str,
+    value: serde_json::Value,
+) -> Result<ScheduleGame, serde_json::Error> {
+    let mut json = serde_json::to_value(ScheduleGameBuilder::new("BUF", "TOR").build()).unwrap();
+    json[key] = value;
+    serde_json::from_value(json)
+}
+
+#[test]
+fn test_schedule_game_start_time_utc_is_an_instant() {
+    let game =
+        schedule_game_with("startTimeUTC", serde_json::json!("2024-10-08T23:00:00Z")).unwrap();
+    assert_eq!(game.start_time_utc, utc("2024-10-08T23:00:00Z"));
+}
+
+#[test]
+fn test_schedule_game_rejects_time_only_start_time_utc() {
+    let err = schedule_game_with("startTimeUTC", serde_json::json!("23:00:00Z")).unwrap_err();
+    assert_eq!(err.to_string(), "input contains invalid characters");
+}
+
+#[test]
+fn test_schedule_game_rejects_malformed_game_date() {
+    let err = schedule_game_with("gameDate", serde_json::json!("10/08/2024")).unwrap_err();
+    assert_eq!(err.to_string(), "input contains invalid characters");
+}
+
+#[test]
+fn test_schedule_team_rejects_non_team_abbrev() {
+    let mut json = serde_json::to_value(ScheduleGameBuilder::new("BUF", "TOR").build()).unwrap();
+    json["awayTeam"]["abbrev"] = serde_json::json!("BUFF");
+    let err = serde_json::from_value::<ScheduleGame>(json).unwrap_err();
+    assert_eq!(
+        err.to_string(),
+        r#"invalid team abbreviation "BUFF": expected 3 ASCII letters"#
+    );
 }

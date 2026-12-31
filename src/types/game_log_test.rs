@@ -1,5 +1,6 @@
 use super::*;
 use crate::date::Season;
+use crate::test_support::date;
 use crate::types::game_type::GameType;
 use crate::types::player::PlayerGameLog;
 
@@ -173,14 +174,14 @@ fn test_game_log_common_accessors() {
     let goalie: GameLog = serde_json::from_str(GOALIE_TIE_ENTRY).unwrap();
 
     assert_eq!(skater.game_id(), GameId::new(2023020001));
-    assert_eq!(skater.game_date(), "2023-10-10");
+    assert_eq!(skater.game_date(), date("2023-10-10"));
     assert_eq!(skater.team_abbrev(), "EDM");
     assert_eq!(skater.opponent_abbrev(), "VAN");
     assert_eq!(skater.home_road_flag(), HomeRoad::Home);
     assert_eq!(skater.toi(), "20:15");
 
     assert_eq!(goalie.game_id(), GameId::new(2003021107));
-    assert_eq!(goalie.game_date(), "2004-03-19");
+    assert_eq!(goalie.game_date(), date("2004-03-19"));
     assert_eq!(goalie.team_abbrev(), "NJD");
     assert_eq!(goalie.opponent_abbrev(), "MTL");
     assert_eq!(goalie.home_road_flag(), HomeRoad::Home);

@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::ids::{GameId, PlayerId, TeamId};
+use crate::team_abbrev::TeamAbbrev;
 
 /// Shift chart data
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -40,7 +41,7 @@ pub struct ShiftEntry {
     #[serde(rename = "startTime")]
     pub start_time: String,
     #[serde(rename = "teamAbbrev")]
-    pub team_abbrev: String,
+    pub team_abbrev: TeamAbbrev,
     #[serde(rename = "teamId")]
     pub team_id: TeamId,
     #[serde(rename = "teamName")]

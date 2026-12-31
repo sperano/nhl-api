@@ -1,7 +1,9 @@
+use chrono::{DateTime, FixedOffset, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::date::Season;
 use crate::ids::{GameId, PlayerId, TeamId};
+use crate::team_abbrev::TeamAbbrev;
 
 use super::super::boxscore::PeriodDescriptor;
 use super::super::common::LocalizedString;
@@ -29,13 +31,15 @@ pub struct SeriesGame {
     #[serde(rename = "gameType")]
     pub game_type: GameType,
     #[serde(rename = "gameDate")]
-    pub game_date: String,
+    pub game_date: NaiveDate,
     #[serde(rename = "startTimeUTC")]
-    pub start_time_utc: String,
+    pub start_time_utc: DateTime<Utc>,
     #[serde(rename = "easternUTCOffset")]
-    pub eastern_utc_offset: String,
+    #[serde(with = "crate::types::utc_offset")]
+    pub eastern_utc_offset: FixedOffset,
     #[serde(rename = "venueUTCOffset")]
-    pub venue_utc_offset: String,
+    #[serde(with = "crate::types::utc_offset")]
+    pub venue_utc_offset: FixedOffset,
     #[serde(rename = "gameState")]
     pub game_state: GameState,
     #[serde(rename = "gameScheduleState")]
@@ -57,7 +61,7 @@ pub struct SeriesGame {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct SeriesTeam {
     pub id: TeamId,
-    pub abbrev: String,
+    pub abbrev: TeamAbbrev,
     pub logo: String,
     /// `None` before puck drop, when the API omits it.
     #[serde(default, skip_serializing_if = "Option::is_none")]

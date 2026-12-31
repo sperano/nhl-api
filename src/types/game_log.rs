@@ -7,7 +7,9 @@
 //! boxscore types.
 
 use crate::ids::GameId;
+use crate::team_abbrev::TeamAbbrev;
 use crate::types::enums::{empty_string_as_none, GoalieDecision, HomeRoad};
+use chrono::NaiveDate;
 use serde::{de, Deserialize, Deserializer, Serialize};
 
 /// Field present on every goalie entry and on no skater entry; its presence
@@ -34,10 +36,10 @@ pub enum GameLog {
 #[serde(rename_all = "camelCase")]
 pub struct SkaterGameLog {
     pub game_id: GameId,
-    pub game_date: String,
-    pub team_abbrev: String,
+    pub game_date: NaiveDate,
+    pub team_abbrev: TeamAbbrev,
     pub home_road_flag: HomeRoad,
-    pub opponent_abbrev: String,
+    pub opponent_abbrev: TeamAbbrev,
     pub goals: i32,
     pub assists: i32,
     pub points: i32,
@@ -63,10 +65,10 @@ pub struct SkaterGameLog {
 #[serde(rename_all = "camelCase")]
 pub struct GoalieGameLog {
     pub game_id: GameId,
-    pub game_date: String,
-    pub team_abbrev: String,
+    pub game_date: NaiveDate,
+    pub team_abbrev: TeamAbbrev,
     pub home_road_flag: HomeRoad,
-    pub opponent_abbrev: String,
+    pub opponent_abbrev: TeamAbbrev,
     /// `1` if the goalie started the game, `0` for a relief appearance.
     pub games_started: i32,
 
@@ -128,16 +130,16 @@ impl GameLog {
         }
     }
 
-    /// The game's date, as the API sends it.
-    pub fn game_date(&self) -> &str {
+    /// The game's date.
+    pub fn game_date(&self) -> NaiveDate {
         match self {
-            Self::Skater(entry) => &entry.game_date,
-            Self::Goalie(entry) => &entry.game_date,
+            Self::Skater(entry) => entry.game_date,
+            Self::Goalie(entry) => entry.game_date,
         }
     }
 
     /// Abbreviation of the player's team.
-    pub fn team_abbrev(&self) -> &str {
+    pub fn team_abbrev(&self) -> &TeamAbbrev {
         match self {
             Self::Skater(entry) => &entry.team_abbrev,
             Self::Goalie(entry) => &entry.team_abbrev,
@@ -145,7 +147,7 @@ impl GameLog {
     }
 
     /// Abbreviation of the opposing team.
-    pub fn opponent_abbrev(&self) -> &str {
+    pub fn opponent_abbrev(&self) -> &TeamAbbrev {
         match self {
             Self::Skater(entry) => &entry.opponent_abbrev,
             Self::Goalie(entry) => &entry.opponent_abbrev,

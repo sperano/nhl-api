@@ -1,3 +1,4 @@
+use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
 use std::fmt;
 
@@ -130,9 +131,9 @@ pub struct StandingsResponse {
 pub struct SeasonInfo {
     pub id: Season,
     #[serde(rename = "standingsStart")]
-    pub standings_start: String,
+    pub standings_start: NaiveDate,
     #[serde(rename = "standingsEnd")]
-    pub standings_end: String,
+    pub standings_end: NaiveDate,
 }
 
 /// Seasons manifest response

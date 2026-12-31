@@ -1,4 +1,5 @@
 use super::*;
+use crate::test_support::date;
 
 /// Asserts a type deserializes from an empty JSON object into its
 /// `Default` value — the invariant every Edge struct must uphold so the
@@ -31,7 +32,7 @@ fn sample_overlay() -> EdgeOverlay {
                 default: "McDavid".to_string(),
             },
         },
-        game_date: "2024-04-15".to_string(),
+        game_date: date("2024-04-15"),
         away_team: EdgeOverlayTeam {
             abbrev: "CGY".to_string(),
             score: 2,
@@ -338,7 +339,7 @@ fn test_edge_skater_player_round_trip() {
         last_name: LocalizedString {
             default: "McDavid".to_string(),
         },
-        birth_date: "1997-01-13".to_string(),
+        birth_date: date("1997-01-13"),
         shoots_catches: "L".to_string(),
         sweater_number: 97,
         position: "C".to_string(),
@@ -362,7 +363,7 @@ fn test_edge_goalie_player_round_trip() {
         last_name: LocalizedString {
             default: "Skinner".to_string(),
         },
-        birth_date: "1998-11-01".to_string(),
+        birth_date: date("1998-11-01"),
         shoots_catches: "L".to_string(),
         sweater_number: 74,
         slug: "stuart-skinner".to_string(),
@@ -455,7 +456,7 @@ fn test_edge_comparison_shot_location_total_round_trip() {
 fn test_edge_comparison_distance_last10_entry_skater_round_trip() {
     assert_round_trip(&EdgeComparisonDistanceLast10Entry {
         game_center_link: "/game/1".to_string(),
-        game_date: "2024-04-15".to_string(),
+        game_date: date("2024-04-15"),
         player_on_home_team: true,
         distance_skated: Some(EdgeMeasurement {
             imperial: 5.2,

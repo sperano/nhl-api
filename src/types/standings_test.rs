@@ -1,4 +1,5 @@
 use super::{Standing, StandingsResponse};
+use crate::test_support::date;
 
 const HISTORICAL_STANDINGS_JSON: &str =
     include_str!("../../tests/fixtures/league_standings_for_date/1925-03-01.json");
@@ -532,8 +533,8 @@ fn test_season_info_deserialization() {
 
     let season_info: SeasonInfo = serde_json::from_str(json).unwrap();
     assert_eq!(season_info.id, Season::new(2024));
-    assert_eq!(season_info.standings_start, "2024-10-04");
-    assert_eq!(season_info.standings_end, "2025-04-17");
+    assert_eq!(season_info.standings_start, date("2024-10-04"));
+    assert_eq!(season_info.standings_end, date("2025-04-17"));
 }
 
 /// `SeasonInfo.id` is typed `Season`, which accepts the API's string

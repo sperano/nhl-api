@@ -1,7 +1,9 @@
+use chrono::{DateTime, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
 use std::fmt;
 
 use crate::ids::{GameId, TeamId};
+use crate::team_abbrev::TeamAbbrev;
 
 use super::common::LocalizedString;
 use super::enums::GameScheduleState;
@@ -15,9 +17,9 @@ pub struct ScheduleGame {
     #[serde(rename = "gameType")]
     pub game_type: GameType,
     #[serde(rename = "gameDate", skip_serializing_if = "Option::is_none")]
-    pub game_date: Option<String>,
+    pub game_date: Option<NaiveDate>,
     #[serde(rename = "startTimeUTC")]
-    pub start_time_utc: String,
+    pub start_time_utc: DateTime<Utc>,
     #[serde(rename = "awayTeam")]
     pub away_team: ScheduleTeam,
     #[serde(rename = "homeTeam")]
@@ -52,7 +54,7 @@ impl fmt::Display for ScheduleGame {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct ScheduleTeam {
     pub id: TeamId,
-    pub abbrev: String,
+    pub abbrev: TeamAbbrev,
     #[serde(rename = "placeName")]
     pub place_name: Option<LocalizedString>,
     pub logo: String,
@@ -64,10 +66,10 @@ pub struct ScheduleTeam {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct DailySchedule {
     #[serde(rename = "nextStartDate")]
-    pub next_start_date: Option<String>,
+    pub next_start_date: Option<NaiveDate>,
     #[serde(rename = "previousStartDate")]
-    pub previous_start_date: Option<String>,
-    pub date: String,
+    pub previous_start_date: Option<NaiveDate>,
+    pub date: NaiveDate,
     #[serde(default)]
     pub games: Vec<ScheduleGame>,
     #[serde(rename = "numberOfGames", default)]
@@ -83,14 +85,14 @@ pub struct WeeklyScheduleResponse {
         default,
         skip_serializing_if = "Option::is_none"
     )]
-    pub next_start_date: Option<String>,
+    pub next_start_date: Option<NaiveDate>,
     /// `None` for the first week on record (December 1917).
     #[serde(
         rename = "previousStartDate",
         default,
         skip_serializing_if = "Option::is_none"
     )]
-    pub previous_start_date: Option<String>,
+    pub previous_start_date: Option<NaiveDate>,
     #[serde(rename = "gameWeek")]
     pub game_week: Vec<GameDay>,
 }
@@ -98,7 +100,7 @@ pub struct WeeklyScheduleResponse {
 /// A day of games
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct GameDay {
-    pub date: String,
+    pub date: NaiveDate,
     pub games: Vec<ScheduleGame>,
 }
 
@@ -112,11 +114,11 @@ pub struct TeamScheduleResponse {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct DailyScores {
     #[serde(rename = "prevDate")]
-    pub prev_date: String,
+    pub prev_date: NaiveDate,
     #[serde(rename = "currentDate")]
-    pub current_date: String,
+    pub current_date: NaiveDate,
     #[serde(rename = "nextDate")]
-    pub next_date: String,
+    pub next_date: NaiveDate,
     #[serde(default)]
     pub games: Vec<GameScore>,
 }

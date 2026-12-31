@@ -26,13 +26,13 @@ macro_rules! call {
 /// where `Type` is what the recorded response deserializes as.
 macro_rules! case {
     ($out:ident, $ty:ty, $method:literal / $label:literal, $url:expr, |$c:ident| $call:expr) => {
-        $out.push(crate::common::Case::new::<$ty>(
+        $out.push(crate::common::Case::recorded::<$ty>(
             concat!($method, "/", $label),
-            Some(fixture!($method, $label)),
-            Some(crate::common::Live {
+            fixture!($method, $label),
+            crate::common::Live {
                 url: Some($url),
                 fetch: call!(|$c| $call),
-            }),
+            },
         ))
     };
 }

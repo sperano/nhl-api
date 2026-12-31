@@ -11,7 +11,8 @@ use common::known_dropped::{KnownDropped, KNOWN_DROPPED};
 use common::known_failures::KNOWN_FAILURES;
 use common::{cases, describe_parse_error, parse_as, Case, CurrentGames, KnownFailure, Outcome};
 use serde::Deserialize;
-use std::collections::HashSet;
+use serde_json::Value;
+use std::collections::{BTreeSet, HashSet};
 use std::path::Path;
 
 #[test]
@@ -42,6 +43,138 @@ fn test_recorded_responses_deserialize() {
         "{} of {checked} recorded responses:\n{}",
         unexpected.len(),
         unexpected.join("\n")
+    );
+}
+
+/// Keys of the response fields typed as dates, date-times, instants, UTC
+/// offsets or team abbreviations (some keys also name `String` fields, which
+/// round-trip trivially).
+const TYPED_KEYS: &[&str] = &[
+    "abbrev",
+    "birthDate",
+    "clubUTCOffset",
+    "currentDate",
+    "currentTeamAbbrev",
+    "date",
+    "easternUTCOffset",
+    "endDate",
+    "gameDate",
+    "lastUpdated",
+    "nextDate",
+    "nextStartDate",
+    "opponentAbbrev",
+    "opponentTeamAbbrev",
+    "preseasonStartdate",
+    "prevDate",
+    "previousStartDate",
+    "regularSeasonEndDate",
+    "standingsEnd",
+    "standingsStart",
+    "startDate",
+    "startTimeUTC",
+    "teamAbbrev",
+    "venueUTCOffset",
+];
+
+/// Every recorded string at a [`TYPED_KEYS`] key serializes back unchanged, so
+/// typing a field (`NaiveDate`, `DateTime<Utc>`, `FixedOffset`, `TeamAbbrev`)
+/// does not change the JSON a cached response is written as.
+#[test]
+fn test_typed_fields_serialize_back_to_recorded_strings() {
+    let mut compared = BTreeSet::new();
+    let mut mismatches = Vec::new();
+    for case in cases(&CurrentGames::default()) {
+        let (Some(json), Some(reserialize)) = (case.fixture, case.reserialize) else {
+            continue;
+        };
+        let Ok(written) = reserialize(json) else {
+            continue; // a known failure, checked by test_recorded_responses_deserialize
+        };
+        let recorded: Value = serde_json::from_str(json).unwrap();
+        let mut walk = TypedKeyWalk::default();
+        walk.compare("", &recorded, &written);
+        compared.extend(walk.compared);
+        mismatches.extend(
+            walk.mismatches
+                .into_iter()
+                .map(|m| format!("{}: {m}", case.name)),
+        );
+    }
+
+    let never: Vec<&str> = TYPED_KEYS
+        .iter()
+        .copied()
+        .filter(|key| !compared.contains(key))
+        .collect();
+    assert!(never.is_empty(), "no recorded string at {never:?}");
+    assert!(
+        mismatches.is_empty(),
+        "{} typed field(s) serialize differently:\n{}",
+        mismatches.len(),
+        mismatches.join("\n")
+    );
+}
+
+/// Walks a recorded response and its re-serialized form side by side.
+#[derive(Default)]
+struct TypedKeyWalk {
+    compared: BTreeSet<&'static str>,
+    mismatches: Vec<String>,
+}
+
+impl TypedKeyWalk {
+    fn compare(&mut self, path: &str, recorded: &Value, written: &Value) {
+        match (recorded, written) {
+            (Value::Object(recorded), Value::Object(written)) => {
+                for (key, value) in recorded {
+                    if let Some(other) = written.get(key) {
+                        self.compare_field(&format!("{path}.{key}"), key, value, other);
+                    }
+                }
+            }
+            (Value::Array(recorded), Value::Array(written)) => {
+                for (value, other) in recorded.iter().zip(written) {
+                    self.compare(&format!("{path}[]"), value, other);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn compare_field(&mut self, path: &str, key: &str, recorded: &Value, written: &Value) {
+        let typed = TYPED_KEYS.iter().find(|typed| **typed == key);
+        match (typed, recorded) {
+            (Some(typed), Value::String(_)) => {
+                self.compared.insert(typed);
+                if recorded != written {
+                    self.mismatches
+                        .push(format!("{path}: {recorded} became {written}"));
+                }
+            }
+            _ => self.compare(path, recorded, written),
+        }
+    }
+}
+
+#[test]
+fn test_typed_key_walk_reports_changed_typed_strings_only() {
+    let recorded = serde_json::json!({
+        "gameDate": "2024-01-08",
+        "games": [{"abbrev": "mtl", "name": "x"}],
+        "abbrev": {"default": "E"}
+    });
+    let written = serde_json::json!({
+        "gameDate": "2024-01-08",
+        "games": [{"abbrev": "MTL", "name": "y"}],
+        "abbrev": {"default": "W"}
+    });
+    let mut walk = TypedKeyWalk::default();
+    walk.compare("", &recorded, &written);
+
+    assert_eq!(walk.mismatches, [r#".games[].abbrev: "mtl" became "MTL""#]);
+    assert_eq!(
+        walk.compared.into_iter().collect::<Vec<_>>(),
+        ["abbrev", "gameDate"]
     );
 }
 
