@@ -13,6 +13,7 @@
 //! an array. Its two fields are independently nullable too, mirroring Go's
 //! pointer fields exactly.
 
+use chrono::NaiveDate;
 use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
@@ -97,7 +98,7 @@ pub struct EdgeGoalie5v5Detail {
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct EdgeGoalie5v5Entry {
-    pub game_date: String,
+    pub game_date: NaiveDate,
     pub away_team: EdgeOverlayTeam,
     pub home_team: EdgeOverlayTeam,
     pub save_pctg: f64,
@@ -152,7 +153,7 @@ pub struct EdgeGoalieSavePctgStatDetail {
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct EdgeGoalieSavePctgEntry {
-    pub game_date: String,
+    pub game_date: NaiveDate,
     pub away_team: EdgeOverlayTeam,
     pub home_team: EdgeOverlayTeam,
     pub save_pctg: f64,
@@ -209,7 +210,7 @@ pub struct EdgeGoalieComparisonSavePctg5v5Details {
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct EdgeGoalieComparisonLast10Entry {
-    pub game_date: String,
+    pub game_date: NaiveDate,
     pub save_pctg: f64,
     pub shots_against: i32,
     pub goals_against: i32,

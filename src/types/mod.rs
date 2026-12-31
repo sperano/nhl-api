@@ -15,6 +15,7 @@ pub mod schedule;
 pub mod standings;
 pub mod stats_rest;
 pub mod stats_summary;
+pub(crate) mod utc_offset;
 
 pub use boxscore::*;
 pub use calendar::*;

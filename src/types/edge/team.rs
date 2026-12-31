@@ -26,6 +26,7 @@
 //! nullable too (same commit added `omitempty` after finding the API omits
 //! them for some strength codes).
 
+use chrono::NaiveDate;
 use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
@@ -154,7 +155,7 @@ pub struct EdgeTeamDistanceDetail {
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct EdgeTeamDistanceEntry {
-    pub game_date: String,
+    pub game_date: NaiveDate,
     pub away_team: EdgeOverlayTeam,
     pub home_team: EdgeOverlayTeam,
     pub distance: EdgeMeasurement,

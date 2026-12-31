@@ -1,9 +1,11 @@
 //! Team monthly schedule and the weekly schedule calendar.
 
+use chrono::{FixedOffset, NaiveDate};
 use serde::{Deserialize, Serialize};
 
 use crate::date::Season;
 use crate::ids::TeamId;
+use crate::team_abbrev::TeamAbbrev;
 
 use super::common::LocalizedString;
 use super::schedule::ScheduleGame;
@@ -28,7 +30,8 @@ pub struct TeamMonthScheduleResponse {
     pub club_timezone: String,
     /// e.g. `"-04:00"`.
     #[serde(rename = "clubUTCOffset")]
-    pub club_utc_offset: String,
+    #[serde(with = "crate::types::utc_offset")]
+    pub club_utc_offset: FixedOffset,
     pub games: Vec<ScheduleGame>,
 }
 
@@ -37,15 +40,15 @@ pub struct TeamMonthScheduleResponse {
 #[serde(rename_all = "camelCase")]
 pub struct ScheduleCalendar {
     /// `YYYY-MM-DD`, the requested date.
-    pub start_date: String,
+    pub start_date: NaiveDate,
     /// `YYYY-MM-DD`, six days after `start_date`.
-    pub end_date: String,
+    pub end_date: NaiveDate,
     /// `None` for the first week on record (December 1917).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub previous_start_date: Option<String>,
+    pub previous_start_date: Option<NaiveDate>,
     /// `None` for the newest week on record.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub next_start_date: Option<String>,
+    pub next_start_date: Option<NaiveDate>,
     pub teams: Vec<CalendarTeam>,
 }
 
@@ -55,7 +58,7 @@ pub struct ScheduleCalendar {
 pub struct CalendarTeam {
     pub id: TeamId,
     pub season_id: Season,
-    pub abbrev: String,
+    pub abbrev: TeamAbbrev,
     pub name: LocalizedString,
     pub common_name: LocalizedString,
     pub place_name: LocalizedString,

@@ -19,6 +19,7 @@ mod matrix;
 use nhl_api::{Client, GameId, NHLApiError};
 use reqwest::Url;
 use serde::de::DeserializeOwned;
+use serde::Serialize;
 use std::collections::BTreeSet;
 use std::future::Future;
 use std::pin::Pin;
@@ -46,6 +47,10 @@ pub type DroppedFields = BTreeSet<String>;
 /// `Deserialize` buffers through `serde_json::Value` (see `known_dropped`).
 pub type Parse = fn(&str) -> Result<DroppedFields, serde_json::Error>;
 
+/// Deserializes a recorded response as the type the `Client` method returns
+/// and serializes that value back to JSON.
+pub type Reserialize = fn(&str) -> Result<serde_json::Value, serde_json::Error>;
+
 /// How to run a case against the live API.
 pub struct Live {
     /// The one URL the `Client` method requests, used to record its raw
@@ -60,6 +65,8 @@ pub struct Case {
     /// The recorded response, when one has been captured.
     pub fixture: Option<&'static str>,
     pub parse: Parse,
+    /// `None` for a case with no recorded response.
+    pub reserialize: Option<Reserialize>,
     /// `None` when the case cannot run right now (no game is in progress, or
     /// none is scheduled in the coming week).
     pub live: Option<Live>,
@@ -75,7 +82,20 @@ impl Case {
             name: name.into(),
             fixture,
             parse: parse_as::<T>,
+            reserialize: None,
             live,
+        }
+    }
+
+    /// A case with a recorded response, which also serializes back as `T`.
+    pub fn recorded<T: DeserializeOwned + Serialize>(
+        name: impl Into<String>,
+        fixture: &'static str,
+        live: Live,
+    ) -> Self {
+        Self {
+            reserialize: Some(reserialize_as::<T>),
+            ..Self::new::<T>(name, Some(fixture), Some(live))
         }
     }
 }
@@ -149,6 +169,13 @@ pub fn parse_as<T: DeserializeOwned>(json: &str) -> Result<DroppedFields, serde_
     })?;
     deserializer.end()?;
     Ok(dropped)
+}
+
+/// Deserializes `json` as `T` and serializes the value back.
+pub fn reserialize_as<T: DeserializeOwned + Serialize>(
+    json: &str,
+) -> Result<serde_json::Value, serde_json::Error> {
+    serde_json::to_value(serde_json::from_str::<T>(json)?)
 }
 
 /// `path` in the [`DroppedFields`] notation.

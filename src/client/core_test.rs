@@ -4,6 +4,7 @@ use crate::date::Season;
 use crate::error::NHLApiError;
 use crate::ids::{GameId, TeamId};
 use crate::team_abbrev::TeamAbbrev;
+use crate::test_support::{abbrev, date, utc};
 use crate::types::{GameType, WeeklyScheduleResponse};
 
 // ===== Client Construction Tests =====
@@ -87,36 +88,36 @@ async fn test_search_player_sends_culture_query_and_default_limit() {
 #[test]
 fn test_extract_daily_schedule_found() {
     let weekly_response = WeeklyScheduleResponse {
-        next_start_date: Some("2024-01-15".to_string()),
-        previous_start_date: Some("2024-01-01".to_string()),
+        next_start_date: Some(date("2024-01-15")),
+        previous_start_date: Some(date("2024-01-01")),
         game_week: vec![crate::types::schedule::GameDay {
-            date: "2024-01-08".to_string(),
+            date: date("2024-01-08"),
             games: vec![],
         }],
     };
 
-    let result = Client::extract_daily_schedule(weekly_response, "2024-01-08".to_string());
+    let result = Client::extract_daily_schedule(weekly_response, date("2024-01-08"));
 
-    assert_eq!(result.date, "2024-01-08");
+    assert_eq!(result.date, date("2024-01-08"));
     assert_eq!(result.number_of_games, 0); // games vec is empty
-    assert_eq!(result.next_start_date, Some("2024-01-15".to_string()));
-    assert_eq!(result.previous_start_date, Some("2024-01-01".to_string()));
+    assert_eq!(result.next_start_date, Some(date("2024-01-15")));
+    assert_eq!(result.previous_start_date, Some(date("2024-01-01")));
 }
 
 #[test]
 fn test_extract_daily_schedule_not_found() {
     let weekly_response = WeeklyScheduleResponse {
-        next_start_date: Some("2024-01-15".to_string()),
-        previous_start_date: Some("2024-01-01".to_string()),
+        next_start_date: Some(date("2024-01-15")),
+        previous_start_date: Some(date("2024-01-01")),
         game_week: vec![crate::types::schedule::GameDay {
-            date: "2024-01-08".to_string(),
+            date: date("2024-01-08"),
             games: vec![],
         }],
     };
 
-    let result = Client::extract_daily_schedule(weekly_response, "2024-01-09".to_string());
+    let result = Client::extract_daily_schedule(weekly_response, date("2024-01-09"));
 
-    assert_eq!(result.date, "2024-01-09");
+    assert_eq!(result.date, date("2024-01-09"));
     assert_eq!(result.number_of_games, 0);
     assert!(result.games.is_empty());
 }
@@ -128,25 +129,25 @@ fn test_extract_daily_schedule_with_games() {
     use crate::types::schedule::{ScheduleGame, ScheduleTeam};
 
     let weekly_response = WeeklyScheduleResponse {
-        next_start_date: Some("2024-01-15".to_string()),
-        previous_start_date: Some("2024-01-01".to_string()),
+        next_start_date: Some(date("2024-01-15")),
+        previous_start_date: Some(date("2024-01-01")),
         game_week: vec![crate::types::schedule::GameDay {
-            date: "2024-01-08".to_string(),
+            date: date("2024-01-08"),
             games: vec![ScheduleGame {
                 id: GameId::new(2023020001),
                 game_type: GameType::RegularSeason,
-                game_date: Some("2024-01-08".to_string()),
-                start_time_utc: "2024-01-08T23:00:00Z".to_string(),
+                game_date: Some(date("2024-01-08")),
+                start_time_utc: utc("2024-01-08T23:00:00Z"),
                 away_team: ScheduleTeam {
                     id: TeamId::new(8),
-                    abbrev: "MTL".to_string(),
+                    abbrev: abbrev("MTL"),
                     logo: "logo.png".to_string(),
                     score: Some(2),
                     place_name: None,
                 },
                 home_team: ScheduleTeam {
                     id: TeamId::new(6),
-                    abbrev: "BOS".to_string(),
+                    abbrev: abbrev("BOS"),
                     logo: "logo.png".to_string(),
                     score: Some(3),
                     place_name: None,
@@ -157,9 +158,9 @@ fn test_extract_daily_schedule_with_games() {
         }],
     };
 
-    let result = Client::extract_daily_schedule(weekly_response, "2024-01-08".to_string());
+    let result = Client::extract_daily_schedule(weekly_response, date("2024-01-08"));
 
-    assert_eq!(result.date, "2024-01-08");
+    assert_eq!(result.date, date("2024-01-08"));
     assert_eq!(result.number_of_games, 1);
     assert_eq!(result.games.len(), 1);
     assert_eq!(result.games[0].id, GameId::new(2023020001));
@@ -168,14 +169,14 @@ fn test_extract_daily_schedule_with_games() {
 #[test]
 fn test_extract_daily_schedule_empty_game_week() {
     let weekly_response = WeeklyScheduleResponse {
-        next_start_date: Some("2024-01-15".to_string()),
-        previous_start_date: Some("2024-01-01".to_string()),
+        next_start_date: Some(date("2024-01-15")),
+        previous_start_date: Some(date("2024-01-01")),
         game_week: vec![],
     };
 
-    let result = Client::extract_daily_schedule(weekly_response, "2024-01-08".to_string());
+    let result = Client::extract_daily_schedule(weekly_response, date("2024-01-08"));
 
-    assert_eq!(result.date, "2024-01-08");
+    assert_eq!(result.date, date("2024-01-08"));
     assert_eq!(result.number_of_games, 0);
     assert!(result.games.is_empty());
 }

@@ -13,7 +13,7 @@ use super::super::{Client, DEFAULT_SEARCH_LIMIT};
 use crate::date::{GameDate, Season};
 use crate::error::NHLApiError;
 use crate::ids::{GameId, PlayerId};
-use crate::types::{GameType, WeeklyScheduleResponse};
+use crate::types::GameType;
 
 type MethodFuture<'a> = Pin<Box<dyn Future<Output = Result<(), NHLApiError>> + 'a>>;
 type MethodFn = for<'a> fn(&'a Client) -> MethodFuture<'a>;
@@ -416,44 +416,6 @@ async fn test_all_client_methods_404_propagates_error() {
 
 async fn serve(server: &mut mockito::Server, path: &str, body: &'static str) -> mockito::Mock {
     mock_request(server, &request(path, body), OK).await
-}
-
-#[tokio::test]
-async fn test_daily_schedule_extracts_requested_day_from_week() {
-    let mut server = mockito::Server::new_async().await;
-    let mock = serve(&mut server, "/v1/schedule/2026-10-22", WEEKLY_SCHEDULE).await;
-    let week: WeeklyScheduleResponse = serde_json::from_str(WEEKLY_SCHEDULE).unwrap();
-    let expected_day = week
-        .game_week
-        .iter()
-        .find(|day| day.date == "2026-10-22")
-        .unwrap();
-
-    let client = Client::with_origin_override(server.url());
-    let date = GameDate::Date(NaiveDate::from_ymd_opt(2026, 10, 22).unwrap());
-    let schedule = client.daily_schedule(Some(date)).await.unwrap();
-
-    mock.assert_async().await;
-    assert_eq!(schedule.date, "2026-10-22");
-    assert_eq!(schedule.games, expected_day.games);
-    assert_eq!(schedule.number_of_games, expected_day.games.len());
-    assert_eq!(schedule.next_start_date, week.next_start_date);
-    assert_eq!(schedule.previous_start_date, week.previous_start_date);
-}
-
-#[tokio::test]
-async fn test_daily_schedule_day_missing_from_week_has_no_games() {
-    let mut server = mockito::Server::new_async().await;
-    let mock = serve(&mut server, "/v1/schedule/2026-10-28", WEEKLY_SCHEDULE).await;
-
-    let client = Client::with_origin_override(server.url());
-    let date = GameDate::Date(NaiveDate::from_ymd_opt(2026, 10, 28).unwrap());
-    let schedule = client.daily_schedule(Some(date)).await.unwrap();
-
-    mock.assert_async().await;
-    assert_eq!(schedule.date, "2026-10-28");
-    assert!(schedule.games.is_empty());
-    assert_eq!(schedule.number_of_games, 0);
 }
 
 #[tokio::test]

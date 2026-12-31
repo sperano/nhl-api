@@ -1,9 +1,11 @@
 use crate::date::Season;
 use crate::ids::{PlayerId, TeamId};
+use crate::team_abbrev::TeamAbbrev;
 use crate::types::common::LocalizedString;
 use crate::types::enums::{empty_string_as_none, Handedness, Position};
 use crate::types::game_log::GameLog;
 use crate::types::game_type::GameType;
+use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
 
 /// Player landing page data - comprehensive player profile
@@ -17,7 +19,7 @@ pub struct PlayerLanding {
     pub current_team_id: Option<TeamId>,
 
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub current_team_abbrev: Option<String>,
+    pub current_team_abbrev: Option<TeamAbbrev>,
 
     pub first_name: LocalizedString,
     pub last_name: LocalizedString,
@@ -36,7 +38,7 @@ pub struct PlayerLanding {
 
     pub height_in_inches: i32,
     pub weight_in_pounds: i32,
-    pub birth_date: String,
+    pub birth_date: NaiveDate,
 
     #[serde(skip_serializing_if = "Option::is_none")]
     pub birth_city: Option<LocalizedString>,
@@ -79,7 +81,7 @@ pub struct PlayerLanding {
 #[serde(rename_all = "camelCase")]
 pub struct DraftDetails {
     pub year: i32,
-    pub team_abbrev: String,
+    pub team_abbrev: TeamAbbrev,
     pub round: i32,
     pub pick_in_round: i32,
     pub overall_pick: i32,
@@ -263,7 +265,7 @@ pub struct PlayerSearchResult {
     pub team_id: Option<TeamId>,
 
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub team_abbrev: Option<String>,
+    pub team_abbrev: Option<TeamAbbrev>,
 
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sweater_number: Option<i32>,

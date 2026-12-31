@@ -6,6 +6,7 @@
 //! particular gotcha C — detail payloads use `shots`, comparison/leader
 //! payloads use `sog`).
 
+use chrono::NaiveDate;
 use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
@@ -104,7 +105,7 @@ pub struct EdgeSkaterSpeedDetail {
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct EdgeSpeedEntry {
-    pub game_date: String,
+    pub game_date: NaiveDate,
     pub away_team: EdgeOverlayTeam,
     pub home_team: EdgeOverlayTeam,
     pub speed: EdgeMeasurement,
@@ -123,7 +124,7 @@ pub struct EdgeSkaterDistanceDetail {
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct EdgeDistanceEntry {
-    pub game_date: String,
+    pub game_date: NaiveDate,
     pub away_team: EdgeOverlayTeam,
     pub home_team: EdgeOverlayTeam,
     pub distance: EdgeMeasurement,
@@ -142,7 +143,7 @@ pub struct EdgeSkaterShotSpeedDetail {
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct EdgeShotSpeedEntry {
-    pub game_date: String,
+    pub game_date: NaiveDate,
     pub away_team: EdgeOverlayTeam,
     pub home_team: EdgeOverlayTeam,
     pub speed: EdgeMeasurement,

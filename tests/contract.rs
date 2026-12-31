@@ -11,7 +11,8 @@ use common::known_dropped::{KnownDropped, KNOWN_DROPPED};
 use common::known_failures::KNOWN_FAILURES;
 use common::{cases, describe_parse_error, parse_as, Case, CurrentGames, KnownFailure, Outcome};
 use serde::Deserialize;
-use std::collections::HashSet;
+use serde_json::Value;
+use std::collections::{BTreeSet, HashSet};
 use std::path::Path;
 
 #[test]
@@ -43,6 +44,260 @@ fn test_recorded_responses_deserialize() {
         unexpected.len(),
         unexpected.join("\n")
     );
+}
+
+/// Keys of the response fields typed as dates, date-times, instants, UTC
+/// offsets or team abbreviations (some keys also name `String` fields, which
+/// round-trip trivially).
+const TYPED_KEYS: &[&str] = &[
+    "abbrev",
+    "birthDate",
+    "clubUTCOffset",
+    "currentDate",
+    "currentTeamAbbrev",
+    "date",
+    "easternUTCOffset",
+    "endDate",
+    "gameDate",
+    "lastUpdated",
+    "nextDate",
+    "nextStartDate",
+    "opponentAbbrev",
+    "opponentTeamAbbrev",
+    "preseasonStartdate",
+    "prevDate",
+    "previousStartDate",
+    "regularSeasonEndDate",
+    "standingsEnd",
+    "standingsStart",
+    "startDate",
+    "startTimeUTC",
+    "teamAbbrev",
+    "venueUTCOffset",
+];
+
+/// Typed strings a recorded case's type writes although the API never sent
+/// them (`<case>`, field in the [`common::DroppedFields`] notation), each a
+/// known mismodelling.
+const KNOWN_UNRECORDED: &[(&str, &str)] = &[
+    // Team-shape `skatingDistanceLast10` entries name the teams without an
+    // abbreviation, but the type reads them as `EdgeOverlayTeam` (whose
+    // `abbrev` defaults to `""`); the entries are in KNOWN_DROPPED.
+    (
+        "edge_team_distance_detail/mtl_20252026_regular",
+        "skatingDistanceLast10.[].homeTeam.abbrev",
+    ),
+    (
+        "edge_team_distance_detail/mtl_20252026_regular",
+        "skatingDistanceLast10.[].awayTeam.abbrev",
+    ),
+];
+
+/// Every recorded string at a [`TYPED_KEYS`] key serializes back unchanged and
+/// none is added, so typing a field (`NaiveDate`, `DateTime<Utc>`,
+/// `FixedOffset`, `TeamAbbrev`) does not change the JSON a cached response is
+/// written as, nor fill in a date or code the API never sent.
+#[test]
+fn test_typed_fields_serialize_back_to_recorded_strings() {
+    let mut compared = BTreeSet::new();
+    let mut mismatches = Vec::new();
+    for case in cases(&CurrentGames::default()) {
+        let (Some(json), Some(reserialize)) = (case.fixture, case.reserialize) else {
+            continue;
+        };
+        let (Ok(written), Ok(ignored)) = (reserialize(json), (case.parse)(json)) else {
+            continue; // a known failure, checked by test_recorded_responses_deserialize
+        };
+        let recorded: Value = serde_json::from_str(json).unwrap();
+        let mut walk = TypedKeyWalk::new(ignored, known_unrecorded(&case.name));
+        walk.compare("", &recorded, &written);
+        compared.extend(walk.compared);
+        mismatches.extend(
+            walk.mismatches
+                .into_iter()
+                .map(|m| format!("{}: {m}", case.name)),
+        );
+    }
+
+    let never: Vec<&str> = TYPED_KEYS
+        .iter()
+        .copied()
+        .filter(|key| !compared.contains(key))
+        .collect();
+    assert!(never.is_empty(), "no recorded string at {never:?}");
+    assert!(
+        mismatches.is_empty(),
+        "{} typed field(s) serialize differently:\n{}",
+        mismatches.len(),
+        mismatches.join("\n")
+    );
+}
+
+fn known_unrecorded(case: &str) -> BTreeSet<&'static str> {
+    KNOWN_UNRECORDED
+        .iter()
+        .filter(|(known, _)| *known == case)
+        .map(|(_, field)| *field)
+        .collect()
+}
+
+/// Walks a recorded response and its re-serialized form side by side. Paths
+/// are in the [`common::DroppedFields`] notation (`games.[].gameDate`).
+#[derive(Default)]
+struct TypedKeyWalk {
+    /// Fields the type does not model, so they are not written back.
+    ignored: common::DroppedFields,
+    /// Fields the type writes although the response lacks them.
+    unrecorded: BTreeSet<&'static str>,
+    compared: BTreeSet<&'static str>,
+    mismatches: Vec<String>,
+}
+
+impl TypedKeyWalk {
+    fn new(ignored: common::DroppedFields, unrecorded: BTreeSet<&'static str>) -> Self {
+        Self {
+            ignored,
+            unrecorded,
+            ..Self::default()
+        }
+    }
+
+    fn compare(&mut self, path: &str, recorded: &Value, written: &Value) {
+        match (recorded, written) {
+            (Value::Object(recorded), Value::Object(written)) => {
+                self.compare_objects(path, recorded, written);
+            }
+            (Value::Array(recorded), Value::Array(written)) => {
+                if recorded.len() != written.len() {
+                    self.mismatches.push(format!(
+                        "{path}: {} entries became {}",
+                        recorded.len(),
+                        written.len()
+                    ));
+                }
+                let entries = join(path, "[]");
+                for (value, other) in recorded.iter().zip(written) {
+                    self.compare(&entries, value, other);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// Compares the keys both objects have, and reports a typed string only
+    /// one of them has: dropped on serialize, or a default the API never sent.
+    fn compare_objects(&mut self, path: &str, recorded: &Map, written: &Map) {
+        for (key, value) in recorded {
+            let field = join(path, key);
+            match written.get(key) {
+                Some(other) => self.compare_field(&field, key, value, other),
+                None if is_typed_string(key, value) && !self.ignored.contains(&field) => {
+                    self.mismatches
+                        .push(format!("{field}: {value} was dropped"));
+                }
+                None => {}
+            }
+        }
+        for (key, value) in written {
+            let field = join(path, key);
+            if !recorded.contains_key(key)
+                && is_typed_string(key, value)
+                && !self.unrecorded.contains(field.as_str())
+            {
+                self.mismatches
+                    .push(format!("{field}: {value} was never recorded"));
+            }
+        }
+    }
+
+    fn compare_field(&mut self, path: &str, key: &str, recorded: &Value, written: &Value) {
+        let typed = TYPED_KEYS.iter().find(|typed| **typed == key);
+        match (typed, recorded) {
+            (Some(typed), Value::String(_)) => {
+                self.compared.insert(typed);
+                if recorded != written {
+                    self.mismatches
+                        .push(format!("{path}: {recorded} became {written}"));
+                }
+            }
+            _ => self.compare(path, recorded, written),
+        }
+    }
+}
+
+type Map = serde_json::Map<String, Value>;
+
+fn join(path: &str, segment: &str) -> String {
+    if path.is_empty() {
+        segment.to_string()
+    } else {
+        format!("{path}.{segment}")
+    }
+}
+
+fn is_typed_string(key: &str, value: &Value) -> bool {
+    value.is_string() && TYPED_KEYS.contains(&key)
+}
+
+#[test]
+fn test_typed_key_walk_reports_changed_typed_strings_only() {
+    let recorded = serde_json::json!({
+        "gameDate": "2024-01-08",
+        "games": [{"abbrev": "mtl", "name": "x"}],
+        "abbrev": {"default": "E"}
+    });
+    let written = serde_json::json!({
+        "gameDate": "2024-01-08",
+        "games": [{"abbrev": "MTL", "name": "y"}],
+        "abbrev": {"default": "W"}
+    });
+    let mut walk = TypedKeyWalk::default();
+    walk.compare("", &recorded, &written);
+
+    assert_eq!(walk.mismatches, [r#"games.[].abbrev: "mtl" became "MTL""#]);
+    assert_eq!(
+        walk.compared.into_iter().collect::<Vec<_>>(),
+        ["abbrev", "gameDate"]
+    );
+}
+
+#[test]
+fn test_typed_key_walk_reports_dropped_and_added_typed_strings() {
+    let recorded = serde_json::json!({
+        "gameDate": "2024-01-08",
+        "games": [{"abbrev": "MTL"}, {"abbrev": "TOR"}],
+        "name": "x",
+        "player": {},
+        "venueUTCOffset": "-05:00"
+    });
+    let written = serde_json::json!({
+        "games": [{"abbrev": "MTL"}],
+        "player": {"birthDate": "1970-01-01"},
+        "teamAbbrev": "MTL"
+    });
+    let ignored = ["venueUTCOffset".to_string()].into();
+    let mut walk = TypedKeyWalk::new(ignored, BTreeSet::new());
+    walk.compare("", &recorded, &written);
+
+    assert_eq!(
+        walk.mismatches,
+        [
+            r#"gameDate: "2024-01-08" was dropped"#,
+            "games: 2 entries became 1",
+            r#"player.birthDate: "1970-01-01" was never recorded"#,
+            r#"teamAbbrev: "MTL" was never recorded"#,
+        ]
+    );
+}
+
+#[test]
+fn test_typed_key_walk_skips_known_unrecorded_fields() {
+    let recorded = serde_json::json!({"games": [{"homeTeam": {}}]});
+    let written = serde_json::json!({"games": [{"homeTeam": {"abbrev": ""}}]});
+    let mut walk = TypedKeyWalk::new(BTreeSet::new(), ["games.[].homeTeam.abbrev"].into());
+    walk.compare("", &recorded, &written);
+
+    assert_eq!(walk.mismatches, Vec::<String>::new());
 }
 
 /// Deserializing into a type that ignores a field the API renamed still

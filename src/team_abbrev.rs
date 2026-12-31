@@ -57,6 +57,30 @@ impl AsRef<str> for TeamAbbrev {
     }
 }
 
+impl PartialEq<str> for TeamAbbrev {
+    fn eq(&self, other: &str) -> bool {
+        self.0 == other
+    }
+}
+
+impl PartialEq<&str> for TeamAbbrev {
+    fn eq(&self, other: &&str) -> bool {
+        self.0 == *other
+    }
+}
+
+impl PartialEq<TeamAbbrev> for str {
+    fn eq(&self, other: &TeamAbbrev) -> bool {
+        self == other.0
+    }
+}
+
+impl PartialEq<TeamAbbrev> for &str {
+    fn eq(&self, other: &TeamAbbrev) -> bool {
+        *self == other.0
+    }
+}
+
 impl fmt::Display for TeamAbbrev {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(&self.0)

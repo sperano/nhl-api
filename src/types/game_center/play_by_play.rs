@@ -1,3 +1,4 @@
+use chrono::{DateTime, FixedOffset, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::date::Season;
@@ -24,16 +25,18 @@ pub struct PlayByPlay {
     #[serde(rename = "limitedScoring")]
     pub limited_scoring: bool,
     #[serde(rename = "gameDate")]
-    pub game_date: String,
+    pub game_date: NaiveDate,
     pub venue: LocalizedString,
     #[serde(rename = "venueLocation")]
     pub venue_location: LocalizedString,
     #[serde(rename = "startTimeUTC")]
-    pub start_time_utc: String,
+    pub start_time_utc: DateTime<Utc>,
     #[serde(rename = "easternUTCOffset")]
-    pub eastern_utc_offset: String,
+    #[serde(with = "crate::types::utc_offset")]
+    pub eastern_utc_offset: FixedOffset,
     #[serde(rename = "venueUTCOffset")]
-    pub venue_utc_offset: String,
+    #[serde(with = "crate::types::utc_offset")]
+    pub venue_utc_offset: FixedOffset,
     #[serde(rename = "tvBroadcasts", default)]
     pub tv_broadcasts: Vec<TvBroadcast>,
     #[serde(rename = "gameState")]

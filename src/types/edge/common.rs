@@ -4,6 +4,7 @@
 //! two design rules every type here obeys (deserialize-from-`{}` and
 //! no-`Option`-on-plain-scalar-counts) and the field-naming gotchas.
 
+use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
 
 use crate::types::{GameOutcome, LocalizedString, PeriodDescriptor};
@@ -100,7 +101,7 @@ pub struct EdgeRankStatWithOverlay {
 #[serde(default, rename_all = "camelCase")]
 pub struct EdgeOverlay {
     pub player: EdgeOverlayPlayer,
-    pub game_date: String,
+    pub game_date: NaiveDate,
     pub away_team: EdgeOverlayTeam,
     pub home_team: EdgeOverlayTeam,
     /// Genuinely nullable: absent for in-progress or unplayed contexts.
@@ -169,7 +170,9 @@ pub struct EdgeSkaterPlayer {
     pub id: i32,
     pub first_name: LocalizedString,
     pub last_name: LocalizedString,
-    pub birth_date: String,
+    /// Genuinely nullable: the `*_landing` leaderboards omit it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub birth_date: Option<NaiveDate>,
     pub shoots_catches: String,
     pub sweater_number: i32,
     pub position: String,
@@ -189,7 +192,9 @@ pub struct EdgeGoaliePlayer {
     pub id: i32,
     pub first_name: LocalizedString,
     pub last_name: LocalizedString,
-    pub birth_date: String,
+    /// Genuinely nullable: the `*_landing` leaderboards omit it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub birth_date: Option<NaiveDate>,
     pub shoots_catches: String,
     pub sweater_number: i32,
     pub slug: String,
@@ -289,7 +294,7 @@ pub struct EdgeComparisonShotLocationTotal {
 #[serde(default, rename_all = "camelCase")]
 pub struct EdgeComparisonDistanceLast10Entry {
     pub game_center_link: String,
-    pub game_date: String,
+    pub game_date: NaiveDate,
     pub player_on_home_team: bool,
     /// Skater shape (`distanceSkated`).
     #[serde(skip_serializing_if = "Option::is_none")]

@@ -7,6 +7,7 @@ use crate::types::{
     DailySchedule, DailyScores, ScheduleCalendar, TeamMonthScheduleResponse, TeamScheduleResponse,
     WeeklyScheduleResponse,
 };
+use chrono::{NaiveDate, Utc};
 
 impl Client {
     async fn fetch_weekly_schedule(
@@ -20,19 +21,19 @@ impl Client {
 
     pub(super) fn extract_daily_schedule(
         schedule_data: WeeklyScheduleResponse,
-        date_string: String,
+        date: NaiveDate,
     ) -> DailySchedule {
         let games = schedule_data
             .game_week
             .into_iter()
-            .find(|day| day.date == date_string)
+            .find(|day| day.date == date)
             .map(|day| day.games)
             .unwrap_or_default();
 
         DailySchedule {
             next_start_date: schedule_data.next_start_date,
             previous_start_date: schedule_data.previous_start_date,
-            date: date_string,
+            date,
             number_of_games: games.len(),
             games,
         }
@@ -48,10 +49,24 @@ impl Client {
         &self,
         date: Option<GameDate>,
     ) -> Result<DailySchedule, NHLApiError> {
-        let date = date.unwrap_or(GameDate::today());
-        let date_string = date.to_api_string();
-        let schedule_data = self.fetch_weekly_schedule(&date_string).await?;
-        Ok(Self::extract_daily_schedule(schedule_data, date_string))
+        self.daily_schedule_as_of(date, Utc::now().date_naive())
+            .await
+    }
+
+    /// [`Client::daily_schedule`] with `today` standing in for the clock: `None`
+    /// requests `today`, and [`GameDate::Now`] picks `today` out of the week.
+    async fn daily_schedule_as_of(
+        &self,
+        date: Option<GameDate>,
+        today: NaiveDate,
+    ) -> Result<DailySchedule, NHLApiError> {
+        let date = date.unwrap_or(GameDate::Date(today));
+        let schedule_data = self.fetch_weekly_schedule(&date.to_api_string()).await?;
+        let day = match date {
+            GameDate::Now => today,
+            GameDate::Date(day) => day,
+        };
+        Ok(Self::extract_daily_schedule(schedule_data, day))
     }
 
     /// Gets NHL schedule for a week starting from the specified date.
@@ -195,3 +210,7 @@ impl Client {
             .await
     }
 }
+
+#[cfg(test)]
+#[path = "schedule_test.rs"]
+mod tests;

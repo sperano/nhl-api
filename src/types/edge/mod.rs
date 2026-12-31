@@ -23,6 +23,12 @@
 //!   always sends;
 //! - uses `Option<T>` **only** for the genuinely-nullable fields listed below.
 //!
+//! `gameDate` is a `chrono::NaiveDate`, whose default is 1970-01-01; every
+//! recorded response sends it, and the contract test fails on a recorded
+//! response the type would fill one in for. `birthDate` is an
+//! `Option<NaiveDate>` (nullable, below). Team abbreviations stay `String`: `TeamAbbrev` has no empty
+//! value, so it cannot be a `Default` field.
+//!
 //! ## Rule 2 — plain scalar counts must round-trip a legitimate `0`
 //!
 //! A count that is legitimately `0` has to serialize back out as `0`, not be
@@ -35,6 +41,8 @@
 //!   other `*WithOverlay` stats);
 //! - [`common::EdgeRankStat::league_avg`];
 //! - [`common::EdgeOverlay::game_outcome`];
+//! - `birth_date` on [`common::EdgeSkaterPlayer`] and
+//!   [`common::EdgeGoaliePlayer`] (the `*_landing` leaderboards omit it);
 //! - every leader stat field ([`common::EdgeLeaderShotLocation`] fields);
 //! - every comparison detail sub-object (the `Option<Edge*Details>` /
 //!   `Option<EdgeMeasurement*>` fields on the `EdgeComparison*` types);

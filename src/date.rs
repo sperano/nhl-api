@@ -85,7 +85,7 @@ impl GameDate {
     }
 
     /// Convert to a concrete date (resolves "now" to today's date, UTC).
-    fn as_date(&self) -> NaiveDate {
+    pub(crate) fn as_date(&self) -> NaiveDate {
         match self {
             Self::Now => chrono::Utc::now().date_naive(),
             Self::Date(date) => *date,

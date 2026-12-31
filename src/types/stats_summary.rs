@@ -15,12 +15,14 @@
 //! Fields that depend on the mode or the era are `Option`s, `None` when the
 //! API omits them (or sends `null`).
 
+use chrono::NaiveDate;
 use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
 use crate::date::Season;
 use crate::ids::{FranchiseId, GameId, PlayerId, TeamId};
+use crate::team_abbrev::TeamAbbrev;
 
 use super::enums::{Handedness, HomeRoad, Position};
 
@@ -57,13 +59,13 @@ pub struct SkaterSummary {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub game_id: Option<GameId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub game_date: Option<String>,
+    pub game_date: Option<NaiveDate>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub home_road: Option<HomeRoad>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub opponent_team_abbrev: Option<String>,
+    pub opponent_team_abbrev: Option<TeamAbbrev>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub team_abbrev: Option<String>,
+    pub team_abbrev: Option<TeamAbbrev>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub plus_minus: Option<i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -129,13 +131,13 @@ pub struct GoalieSummary {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub game_id: Option<GameId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub game_date: Option<String>,
+    pub game_date: Option<NaiveDate>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub home_road: Option<HomeRoad>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub opponent_team_abbrev: Option<String>,
+    pub opponent_team_abbrev: Option<TeamAbbrev>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub team_abbrev: Option<String>,
+    pub team_abbrev: Option<TeamAbbrev>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ties: Option<i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -201,11 +203,11 @@ pub struct TeamSummary {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub game_id: Option<GameId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub game_date: Option<String>,
+    pub game_date: Option<NaiveDate>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub home_road: Option<HomeRoad>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub opponent_team_abbrev: Option<String>,
+    pub opponent_team_abbrev: Option<TeamAbbrev>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ties: Option<i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

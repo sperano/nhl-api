@@ -1,6 +1,7 @@
 //! Roster deserialization against recorded responses.
 
 use super::*;
+use crate::test_support::date;
 
 const PROSPECTS: &str = include_str!("../../tests/fixtures/team_prospects/mtl.json");
 const PROSPECTS_RELOCATED: &str =
@@ -385,7 +386,7 @@ fn sample_roster_player() -> RosterPlayer {
         weight_in_pounds: 193,
         height_in_centimeters: 185,
         weight_in_kilograms: 88,
-        birth_date: "1997-01-13".to_string(),
+        birth_date: date("1997-01-13"),
         birth_city: LocalizedString {
             default: "Richmond Hill".to_string(),
         },
@@ -517,11 +518,16 @@ fn test_roster_player_age_after_birthday_this_year() {
 }
 
 #[test]
-fn test_roster_player_age_unparseable_birth_date() {
-    let player = RosterPlayer {
-        birth_date: "not-a-date".to_string(),
-        ..sample_roster_player()
-    };
-    let on = NaiveDate::from_ymd_opt(2024, 1, 14).unwrap();
+fn test_roster_player_age_before_birth_is_none() {
+    let player = sample_roster_player();
+    let on = NaiveDate::from_ymd_opt(1997, 1, 12).unwrap();
     assert_eq!(player.age(on), None);
+}
+
+#[test]
+fn test_roster_player_rejects_malformed_birth_date() {
+    let mut json = serde_json::to_value(sample_roster_player()).unwrap();
+    json["birthDate"] = serde_json::json!("not-a-date");
+    let err = serde_json::from_value::<RosterPlayer>(json).unwrap_err();
+    assert_eq!(err.to_string(), "input contains invalid characters");
 }

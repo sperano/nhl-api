@@ -1,4 +1,5 @@
 use super::*;
+use crate::test_support::date_time;
 
 const GLOSSARY: &str = include_str!("../../tests/fixtures/glossary/all.json");
 const CONFIG: &str = include_str!("../../tests/fixtures/stats_config/all.json");
@@ -91,6 +92,17 @@ fn test_glossary_fixture_deserializes() {
 
     assert_eq!(page.data.len() as u32, page.total);
     assert!(page.data.iter().all(|entry| !entry.abbreviation.is_empty()));
+    let first = &page.data[0];
+    assert_eq!(first.last_updated, date_time("2019-11-11T13:33:12"));
+}
+
+#[test]
+fn test_glossary_rejects_last_updated_with_zone() {
+    let page: StatsPage<GlossaryEntry> = page(GLOSSARY);
+    let mut json = serde_json::to_value(&page.data[0]).unwrap();
+    json["lastUpdated"] = serde_json::json!("2019-11-11T13:33:12Z");
+    let err = serde_json::from_value::<GlossaryEntry>(json).unwrap_err();
+    assert_eq!(err.to_string(), "trailing input");
 }
 
 #[test]
@@ -188,7 +200,16 @@ fn test_season_rules_modern_season_flags_and_fields() {
     assert!(rules.point_for_ot_loss_in_use);
     assert!(rules.wildcard_in_use);
     assert!(!rules.ties_in_use);
-    assert!(rules.preseason_startdate.is_some());
+    assert_eq!(rules.start_date, date_time("2024-10-04T13:00:00"));
+    assert_eq!(
+        rules.regular_season_end_date,
+        date_time("2025-04-17T21:30:00")
+    );
+    assert_eq!(rules.end_date, date_time("2025-06-17T00:00:00"));
+    assert_eq!(
+        rules.preseason_startdate,
+        Some(date_time("2024-09-21T19:00:00"))
+    );
     assert_eq!(rules.to_string(), "2024-25: 82 games per team");
 }
 

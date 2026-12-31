@@ -10,10 +10,12 @@
 //! listed: the bracket omits their teams and URL, the carousel shows a
 //! [`CarouselSeed::is_tbd`] placeholder seed, and neither has a winner yet.
 
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::date::Season;
 use crate::ids::{GameId, TeamId};
+use crate::team_abbrev::TeamAbbrev;
 
 use super::boxscore::PeriodDescriptor;
 use super::common::LocalizedString;
@@ -114,7 +116,7 @@ pub struct BracketSeries {
 #[serde(rename_all = "camelCase")]
 pub struct BracketTeam {
     pub id: TeamId,
-    pub abbrev: String,
+    pub abbrev: TeamAbbrev,
     pub name: LocalizedString,
     #[serde(default)]
     pub common_name: LocalizedString,
@@ -186,7 +188,7 @@ pub struct CarouselSeed {
     /// `-1` for a seed not decided yet; see [`Self::is_tbd`].
     pub id: TeamId,
     /// `"TBD"` for a seed not decided yet.
-    pub abbrev: String,
+    pub abbrev: TeamAbbrev,
     pub wins: i32,
     pub logo: String,
     pub dark_logo: String,
@@ -223,7 +225,7 @@ pub struct PlayoffSeriesSchedule {
 #[serde(rename_all = "camelCase")]
 pub struct PlayoffSeriesTeam {
     pub id: TeamId,
-    pub abbrev: String,
+    pub abbrev: TeamAbbrev,
     pub name: LocalizedString,
     pub place_name: LocalizedString,
     pub logo: String,
@@ -258,7 +260,7 @@ pub struct PlayoffSeriesGame {
     pub game_number: i32,
     pub if_necessary: bool,
     #[serde(rename = "startTimeUTC")]
-    pub start_time_utc: String,
+    pub start_time_utc: DateTime<Utc>,
     pub venue: LocalizedString,
     pub neutral_site: bool,
     pub game_state: GameState,
@@ -282,7 +284,7 @@ pub struct PlayoffSeriesGame {
 #[serde(rename_all = "camelCase")]
 pub struct PlayoffGameTeam {
     pub id: TeamId,
-    pub abbrev: String,
+    pub abbrev: TeamAbbrev,
     /// Empty in responses served before the 2024-25 season, which did not
     /// send it.
     #[serde(default)]

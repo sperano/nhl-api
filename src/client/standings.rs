@@ -71,7 +71,7 @@ impl Client {
             .find(|info| info.id == season)
             .ok_or_else(|| NHLApiError::Other(format!("Invalid Season Id {}", season.id())))?;
         Ok(self
-            .fetch_standings_data(&season_data.standings_end)
+            .fetch_standings_data(&season_data.standings_end.to_string())
             .await?
             .standings)
     }

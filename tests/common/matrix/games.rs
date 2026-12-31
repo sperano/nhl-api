@@ -1,7 +1,9 @@
 //! The six game-center methods for each game.
 
 use super::{web, with_query, STATS_BASE};
-use crate::common::{parse_as, Case, CurrentGames, Fetch, GameFixtures, Live, Parse};
+use crate::common::{
+    parse_as, reserialize_as, Case, CurrentGames, Fetch, GameFixtures, Live, Parse, Reserialize,
+};
 use nhl_api::{
     Boxscore, GameId, GameMatchup, GameStory, PlayByPlay, SeasonSeriesMatchup, ShiftChart,
 };
@@ -12,6 +14,7 @@ struct GameEndpoint {
     method: &'static str,
     fixture: fn(&GameFixtures) -> &'static str,
     parse: Parse,
+    reserialize: Reserialize,
     url: fn(GameId) -> Url,
     fetch: fn(GameId) -> Fetch,
 }
@@ -21,6 +24,7 @@ const ENDPOINTS: [GameEndpoint; 6] = [
         method: "boxscore",
         fixture: |f| f.boxscore,
         parse: parse_as::<Boxscore>,
+        reserialize: reserialize_as::<Boxscore>,
         url: |id| web(&format!("gamecenter/{id}/boxscore")),
         fetch: |id| call!(|c| c.boxscore(id)),
     },
@@ -28,6 +32,7 @@ const ENDPOINTS: [GameEndpoint; 6] = [
         method: "play_by_play",
         fixture: |f| f.play_by_play,
         parse: parse_as::<PlayByPlay>,
+        reserialize: reserialize_as::<PlayByPlay>,
         url: |id| web(&format!("gamecenter/{id}/play-by-play")),
         fetch: |id| call!(|c| c.play_by_play(id)),
     },
@@ -35,6 +40,7 @@ const ENDPOINTS: [GameEndpoint; 6] = [
         method: "landing",
         fixture: |f| f.landing,
         parse: parse_as::<GameMatchup>,
+        reserialize: reserialize_as::<GameMatchup>,
         url: |id| web(&format!("gamecenter/{id}/landing")),
         fetch: |id| call!(|c| c.landing(id)),
     },
@@ -42,6 +48,7 @@ const ENDPOINTS: [GameEndpoint; 6] = [
         method: "season_series",
         fixture: |f| f.season_series,
         parse: parse_as::<SeasonSeriesMatchup>,
+        reserialize: reserialize_as::<SeasonSeriesMatchup>,
         url: |id| web(&format!("gamecenter/{id}/right-rail")),
         fetch: |id| call!(|c| c.season_series(id)),
     },
@@ -49,6 +56,7 @@ const ENDPOINTS: [GameEndpoint; 6] = [
         method: "game_story",
         fixture: |f| f.game_story,
         parse: parse_as::<GameStory>,
+        reserialize: reserialize_as::<GameStory>,
         url: |id| web(&format!("wsc/game-story/{id}")),
         fetch: |id| call!(|c| c.game_story(id)),
     },
@@ -56,6 +64,7 @@ const ENDPOINTS: [GameEndpoint; 6] = [
         method: "shift_chart",
         fixture: |f| f.shift_chart,
         parse: parse_as::<ShiftChart>,
+        reserialize: reserialize_as::<ShiftChart>,
         url: shift_chart_url,
         fetch: |id| call!(|c| c.shift_chart(id)),
     },
@@ -86,6 +95,7 @@ fn game_cases(out: &mut Vec<Case>, label: &str, game: Option<GameId>, fx: Option
             name: format!("{}/{label}", endpoint.method),
             fixture: fx.as_ref().map(endpoint.fixture),
             parse: endpoint.parse,
+            reserialize: fx.as_ref().map(|_| endpoint.reserialize),
             live: game.map(|id| Live {
                 url: Some((endpoint.url)(id)),
                 fetch: (endpoint.fetch)(id),

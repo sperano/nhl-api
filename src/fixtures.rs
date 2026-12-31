@@ -7,22 +7,39 @@
 //!
 //! Several NHL enum types (`GameType`, `GameState`, `GameScheduleState`,
 //! `PeriodType`) reject absent/zero values during deserialization, so each
-//! constructor seeds those fields to a valid variant; every other field gets
-//! the simplest value that still round-trips (empty string/vec, `0`,
-//! `false`).
+//! constructor seeds those fields to a valid variant. Typed fields that have no
+//! empty value get a fixed placeholder: team abbreviations
+//! [`FIXTURE_TEAM_ABBREV`], dates and instants the Unix epoch, UTC offsets
+//! `+00:00`. Every other field gets the simplest value that still round-trips
+//! (empty string/vec, `0`, `false`).
 
 use crate::date::Season;
 use crate::ids::{GameId, TeamId};
+use crate::team_abbrev::TeamAbbrev;
 use crate::types::{
     Boxscore, BoxscoreTeam, GameClock, GameScheduleState, GameState, GameStory, GameType,
     LocalizedString, PeriodDescriptor, PeriodType, PlayByPlay, PlayerByGameStats,
     SeasonSeriesMatchup, SeriesGameInfo, SeriesWins, ShiftChart, StoryTeam, TeamGameInfo,
     TeamPlayerStats,
 };
+use chrono::{DateTime, FixedOffset, NaiveDate, Utc};
 
 /// Starting year for the placeholder `Season` used by these fixtures. Not
 /// tied to any specific NHL year — any valid season works here.
 const FIXTURE_SEASON_START_YEAR: u16 = 2024;
+
+/// Placeholder team abbreviation of these fixtures' teams: a [`TeamAbbrev`]
+/// has no empty value. Not a real NHL team.
+pub const FIXTURE_TEAM_ABBREV: &str = "TBD";
+
+fn fixture_team_abbrev() -> TeamAbbrev {
+    TeamAbbrev::new(FIXTURE_TEAM_ABBREV).expect("FIXTURE_TEAM_ABBREV is three ASCII letters")
+}
+
+/// The fixtures' UTC offset: UTC itself.
+fn fixture_utc_offset() -> FixedOffset {
+    FixedOffset::east_opt(0).expect("a zero offset is in range")
+}
 
 fn fixture_period_descriptor() -> PeriodDescriptor {
     PeriodDescriptor {
@@ -36,7 +53,7 @@ fn fixture_boxscore_team() -> BoxscoreTeam {
     BoxscoreTeam {
         id: TeamId::new(0),
         common_name: LocalizedString::default(),
-        abbrev: String::new(),
+        abbrev: fixture_team_abbrev(),
         score: Some(0),
         sog: Some(0),
         logo: String::new(),
@@ -67,7 +84,7 @@ fn fixture_story_team() -> StoryTeam {
     StoryTeam {
         id: TeamId::new(0),
         name: LocalizedString::default(),
-        abbrev: String::new(),
+        abbrev: fixture_team_abbrev(),
         place_name: LocalizedString::default(),
         score: Some(0),
         sog: Some(0),
@@ -82,12 +99,12 @@ pub fn boxscore() -> Boxscore {
         season: Season::new(FIXTURE_SEASON_START_YEAR),
         game_type: GameType::RegularSeason,
         limited_scoring: false,
-        game_date: String::new(),
+        game_date: NaiveDate::default(),
         venue: LocalizedString::default(),
         venue_location: LocalizedString::default(),
-        start_time_utc: String::new(),
-        eastern_utc_offset: String::new(),
-        venue_utc_offset: String::new(),
+        start_time_utc: DateTime::<Utc>::default(),
+        eastern_utc_offset: fixture_utc_offset(),
+        venue_utc_offset: fixture_utc_offset(),
         tv_broadcasts: Vec::new(),
         game_state: GameState::Final,
         game_schedule_state: GameScheduleState::Ok,
@@ -110,12 +127,12 @@ pub fn play_by_play() -> PlayByPlay {
         season: Season::new(FIXTURE_SEASON_START_YEAR),
         game_type: GameType::RegularSeason,
         limited_scoring: false,
-        game_date: String::new(),
+        game_date: NaiveDate::default(),
         venue: LocalizedString::default(),
         venue_location: LocalizedString::default(),
-        start_time_utc: String::new(),
-        eastern_utc_offset: String::new(),
-        venue_utc_offset: String::new(),
+        start_time_utc: DateTime::<Utc>::default(),
+        eastern_utc_offset: fixture_utc_offset(),
+        venue_utc_offset: fixture_utc_offset(),
         tv_broadcasts: Vec::new(),
         game_state: GameState::Final,
         game_schedule_state: GameScheduleState::Ok,
@@ -143,12 +160,12 @@ pub fn game_story() -> GameStory {
         season: Season::new(FIXTURE_SEASON_START_YEAR),
         game_type: GameType::RegularSeason,
         limited_scoring: false,
-        game_date: String::new(),
+        game_date: NaiveDate::default(),
         venue: LocalizedString::default(),
         venue_location: LocalizedString::default(),
-        start_time_utc: String::new(),
-        eastern_utc_offset: String::new(),
-        venue_utc_offset: String::new(),
+        start_time_utc: DateTime::<Utc>::default(),
+        eastern_utc_offset: fixture_utc_offset(),
+        venue_utc_offset: fixture_utc_offset(),
         venue_timezone: String::new(),
         tv_broadcasts: Vec::new(),
         game_state: GameState::Final,
